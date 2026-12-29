@@ -4,29 +4,42 @@
 
 <h1 align="center">Hotspot Auto</h1>
 
-<p align="center"><strong>Monitore o Wi-Fi do celular na central Android e descubra quais automações ela suporta.</strong></p>
+<p align="center"><strong>Reconexão automática ao Acesso Pessoal do iPhone em centrais Android compatíveis.</strong></p>
 
 <p align="center">
-  <a href="https://github.com/ViniciusMarotti/hotspot-auto/releases/download/v0.3.0/Hotspot-Auto-0.3.0.apk"><b>⬇ Baixar APK 0.3.0</b></a> ·
-  <a href="https://github.com/ViniciusMarotti/hotspot-auto/releases/tag/v0.3.0">Notas da versão</a> ·
+  <a href="https://github.com/ViniciusMarotti/hotspot-auto/releases/download/v0.3.1/Hotspot-Auto-0.3.1.apk"><b>⬇ Baixar APK 0.3.1</b></a> ·
+  <a href="https://github.com/ViniciusMarotti/hotspot-auto/releases/tag/v0.3.1">Notas da versão</a> ·
   <a href="#configuração">Configuração</a> ·
   <a href="#privacidade-e-permissões">Privacidade</a> ·
   <a href="LICENSE">Licença MIT</a>
 </p>
 
-Escolha pelo que você faz no carro. O Hotspot Auto verifica o que a central oferece. Você não precisa saber o nome da ROM.
+O Wi-Fi do iPhone caiu no meio do trajeto? O **Hotspot Auto** tenta recuperar a conexão sem você precisar pegar o celular. Configure uma vez o atalho no iPhone e escolha **Reconexão automática** na central.
+
+![Painel com contagem regressiva para tentar a reconexão](docs/10-reconexao.png)
+
+### Como o app tenta trazer o Wi-Fi de volta
+
+1. **Na partida ou ao sair do repouso**, a central tenta uma conexão Bluetooth breve para disparar o atalho que ativa o Acesso Pessoal.
+2. **Se o Wi-Fi cair durante o trajeto**, o app pede ao Android que volte à rede salva. O painel mostra o tempo até a tentativa por Bluetooth.
+3. **Após 90 segundos sem Wi-Fi**, o app tenta acionar o atalho de novo. Depois do pulso, pede reconexão imediatamente e após 5, 15 e 30 segundos, enquanto o Wi-Fi ainda estiver desconectado.
+4. **Se a queda continuar**, o app tenta mais um pulso cinco minutos depois. Se uma rede Wi-Fi voltar, o app cancela as tentativas pendentes.
+
+O atalho precisa estar configurado para **ativar** o Acesso Pessoal. O app não consegue restabelecer o sinal da operadora. Se o Wi-Fi continuar conectado e faltar apenas internet móvel, ele não aciona o Bluetooth.
+
+### Qual opção escolher?
 
 ![Escolha pelo uso](docs/08-modos.png)
 
 | Se você quer… | Escolha | O que acontece |
 | --- | --- | --- |
-| Ativar a internet e deixar o áudio no iPhone | **Áudio no iPhone** | O pulso tenta conectar o iPhone por alguns segundos para disparar o Atalhos e depois desconectar. |
-| Usar o viva-voz ou ouvir música pelo Bluetooth da central | **Áudio no carro** | A central conecta o iPhone como de costume. O app reconhece a conexão e pede o Wi-Fi. O Bluetooth fica ligado. |
+| Reativar o hotspot quando o iPhone desconectar | **Reconexão automática** | O pulso tenta conectar o iPhone por alguns segundos para disparar o Atalhos e depois desconectar. |
+| Usar o viva-voz ou ouvir música pelo Bluetooth da central | **Manter o viva-voz** | A central conecta o iPhone como de costume. O app reconhece a conexão e pede o Wi-Fi. O Bluetooth fica ligado. |
 | Usar um celular Android ou um hotspot que já está ligado | **Somente Wi-Fi** | O app monitora a rede e pede reconexão ao Android. Não controla o Bluetooth. |
 
 ### Preciso instalar uma ROM?
 
-Não é preciso instalar a MD Edition. Em **Áudio no iPhone**, o app prioriza o primeiro recurso detectado nesta ordem:
+Não é preciso instalar a MD Edition. Em **Reconexão automática**, o app prioriza o primeiro recurso detectado nesta ordem:
 
 1. **Serviço FYT de fábrica.** Solicita a conexão e a desconexão do iPhone após cerca de 4 s. Se o serviço estiver desativado, toque em **Ver serviço desativado** e confira os ajustes do Android. O Centro FYT é um app diferente. Se o serviço estiver ausente, consulte o fabricante antes de instalar componentes de sistema.
 2. **Controle individual pelo Android (API 37+).** Selecione o iPhone pareado e toque em **Autorizar no Android**. Confirme a associação solicitada pelo sistema. Se necessário, deixe Ajustes › Bluetooth aberto no iPhone. O app tenta [conectar e desconectar o aparelho](https://developer.android.com/reference/android/bluetooth/BluetoothDevice#connect()) com 5 s de conexão. Requer suporte ao Companion Device Manager.
@@ -37,7 +50,7 @@ Não é preciso instalar a MD Edition. Em **Áudio no iPhone**, o app prioriza o
 Se não aparecer nenhuma opção de pulso, o app não encontrou um controle compatível. Se a central tiver um módulo Bluetooth separado, o Android pode não enxergar os aparelhos do app de fábrica. **Somente Wi-Fi** continua disponível. A escolha de áudio indica o comportamento desejado. O app não controla diretamente as saídas de áudio do iOS.
 
 > [!IMPORTANT]
-> **Pré-lançamento experimental.** O monitor de Wi-Fi independe da ROM FYT. A detecção de um serviço ou adaptador não garante que todos os comandos funcionem. A 0.3.0 ainda precisa de validação em hardware. Teste com o carro estacionado e sem chamadas em curso.
+> **Pré-lançamento experimental.** O monitor de Wi-Fi independe da ROM FYT. A detecção de um serviço ou adaptador não garante que todos os comandos funcionem. A 0.3.1 ainda precisa de validação em hardware. Teste com o carro estacionado e sem chamadas em curso.
 
 ## Conheça o app
 
@@ -60,15 +73,15 @@ As imagens usam dados fictícios. Para explorar a interface sem instalar o APK, 
 
 ## Instalação
 
-1. Confira os requisitos abaixo e baixe o [APK assinado](https://github.com/ViniciusMarotti/hotspot-auto/releases/download/v0.3.0/Hotspot-Auto-0.3.0.apk) na central ou copie o arquivo por USB.
+1. Confira os requisitos abaixo e baixe o [APK assinado](https://github.com/ViniciusMarotti/hotspot-auto/releases/download/v0.3.1/Hotspot-Auto-0.3.1.apk) na central ou copie o arquivo por USB.
 2. Abra o APK no gerenciador de arquivos e confirme a instalação. Se precisar autorizar essa fonte, retire a autorização ao terminar.
 3. Com o carro parado, abra **Hotspot Auto** e toque em **Começar configuração**.
 
 <details>
-<summary>Conferir o SHA-256 do APK 0.3.0</summary>
+<summary>Conferir o SHA-256 do APK 0.3.1</summary>
 
 ```text
-7b4f424c43442008223ec492897b16cf530cf921176d69bf6694ab2af42ff105
+3eb5686bc8a37f07a244190bbe6d48e718992a78a8cb9c2ce696065ca2e7c6a7
 ```
 
 </details>
@@ -78,7 +91,7 @@ As imagens usam dados fictícios. Para explorar a interface sem instalar o APK, 
 - Android 9 ou superior, Wi-Fi, WebView atualizado e permissão para instalar APKs. O Android escolhe a rede salva e pode recusar a reconexão. Se a ROM restringir o serviço, confira a inicialização automática e as permissões de segundo plano.
 - O modo Android usa a lista de pareados e eventos de conexão do sistema. Se a central não expuser o telefone, selecione **Somente Wi-Fi**. Esse modo também serve para quem prefere não mexer no áudio.
 - O pulso específico da FYT requer `com.syu.ms.toolkit`, módulo Bluetooth 2 e protocolo compatível com BLINK 2161. Uma versão privada foi testada em uma FYT UIS8581A com Android 10. Pause outros monitores para evitar conflitos.
-- A atualização das versões 0.1.0 e 0.2.0 mantém o identificador `app.hotspotauto.fyt`, a assinatura e o perfil salvo. Em **Ajustes › Trocar modo ou rede**, você pode mudar de integração. O controle do rádio inteiro nunca é ativado pela atualização.
+- A atualização das versões anteriores mantém o identificador `app.hotspotauto.fyt`, a assinatura e o perfil salvo. Em **Ajustes › Trocar modo ou rede**, você pode mudar de integração. O controle do rádio inteiro nunca é ativado pela atualização.
 - Faça a instalação e os testes com o carro estacionado, sem ligação em curso. A conexão pode transferir áudio e microfone temporariamente. O app tenta esperar o fim de chamadas identificadas pela central. Ele não sabe se o iPhone já está em uma ligação antes de conectar.
 - Use um nome de Wi-Fi exclusivo. O app compara o nome da rede, que não é uma prova de identidade. Ele não muda a prioridade dos Wi-Fis nem força a troca quando a central já está em outra rede.
 
@@ -93,7 +106,7 @@ Escolha um modo. Em **Somente Wi-Fi**, ligue o hotspot do celular, toque em **Es
 3. Em **Dispositivo**, escolha **a multimídia**. Selecione **For conectado** e **Executar Imediatamente**. Avance para o editor de ações. Se necessário, crie uma automação em branco.
 4. Pesquise **Definir Acesso Pessoal**, configure **Ativar Acesso Pessoal** e salve. Evite a opção Alternar, que pode desligar o hotspot quando ele já estiver ligado.
 5. Abra **Ajustes › Acesso Pessoal** no iPhone e habilite **Permitir Acesso a Outros**. Conecte o Android da central à rede do iPhone. Volte ao Hotspot Auto, autorize a leitura do nome da rede e confira o nome antes de salvar. Se não aparecer, confira a localização do Android.
-6. Confirme em **Ativar monitor**. Em **Áudio no carro**, deixe a central conectar o iPhone e toque em **Testar Wi-Fi**. Em **Áudio no iPhone**, com o telefone pareado e desconectado, toque em **Testar pulso** e confirme no iPhone que a automação rodou. Confira a conexão à internet no painel.
+6. Confirme em **Ativar monitor**. Em **Manter o viva-voz**, deixe a central conectar o iPhone e toque em **Testar Wi-Fi**. Em **Reconexão automática**, com o telefone pareado e desconectado, toque em **Testar pulso** e confirme no iPhone que a automação rodou. Confira a conexão à internet no painel.
 
 [Guia de acionadores da Apple](https://support.apple.com/pt-br/guide/shortcuts/apde31e9638b/ios) · [Acesso Pessoal](https://support.apple.com/pt-br/111785)
 
@@ -107,7 +120,7 @@ Os três tipos de pulso tentam agir na partida, na retomada e após 90 s sem Wi-
 
 - Ao receber o evento de partida ou de retomada, solicita o pulso assim que o serviço FYT estiver pronto. O retorno da tela também pode ser interpretado como uma retomada. As ROMs podem atrasar ou bloquear a inicialização.
 - Quando reconhece o iPhone escolhido, espera cerca de quatro segundos antes de solicitar a desconexão. Isso inclui conexões manuais e automáticas da FYT. Toque em **Pausar** antes de usar o Bluetooth continuamente. Aguarde o fim de um pulso em andamento.
-- Com a tela ligada, consulta o estado do Wi-Fi a cada 30 segundos. Sem Wi-Fi conectado, espera 90 segundos a partir da detecção da queda e tenta novamente após mais cinco minutos. O limite é de dois pulsos por interrupção. Uma falha isolada de internet com o Wi-Fi conectado não inicia um pulso.
+- Com a tela ligada, escuta os eventos de Wi-Fi do Android e confere o estado da rede a cada 30 segundos. Sem Wi-Fi conectado, espera 90 segundos a partir da detecção da queda e tenta novamente após mais cinco minutos. O limite é de dois pulsos por interrupção. Uma falha isolada de internet com o Wi-Fi conectado não inicia um pulso.
 - Em **Ajustes**, troque o telefone e a rede, reveja o tutorial ou apague a configuração. O pareamento, a rede salva pelo Android e a automação do iOS são gerenciados separadamente.
 
 ## Privacidade e permissões
@@ -125,7 +138,7 @@ Nos três modos, com a tela ligada, o monitor testa a rede a cada 30 segundos co
 | A lista de telefones está vazia. | Faça o pareamento no app Bluetooth da central e toque em **Atualizar**. Se necessário, use Somente Wi-Fi. |
 | O atalho desligou a internet. | Escolha **Ativar Acesso Pessoal**. A ação **Alternar** pode desligar uma conexão existente. |
 | O nome da rede não aparece. | Confira a permissão de localização e se a central está conectada ao Wi-Fi do iPhone. |
-| Quero atender chamadas pela central. | Escolha Áudio no carro ou pause o monitor e ative o Bluetooth. |
+| Quero atender chamadas pela central. | Escolha Manter o viva-voz ou pause o monitor e ative o Bluetooth. |
 | A internet caiu, mas o Wi-Fi continua conectado. | Confira o sinal de dados móveis. O monitor não repete o pulso por uma falha isolada de internet. |
 
 ## Código e testes

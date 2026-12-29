@@ -18,8 +18,17 @@ final class Policy {
     return "fyt".equals(mode) || "native".equals(mode) || "radio".equals(mode);
   }
 
+  static long at(int count) {
+    return 90000L + 300000L * count;
+  }
+
+  static boolean retryWifi(
+      boolean active, boolean awake, boolean connected, boolean enabled, boolean disconnected) {
+    return active && awake && !connected && enabled && disconnected;
+  }
+
   static boolean due(String mode, long elapsed, int count, boolean network) {
-    return pulse(mode) && !network && count < 2 && elapsed >= 90000L + 300000L * count;
+    return pulse(mode) && !network && count < 2 && elapsed >= at(count);
   }
 
   static boolean accepts(boolean any, String saved, String current) {

@@ -152,8 +152,8 @@ function draw() {
     case "welcome":
       body =
         '<div class="hero"><div>' +
-        label("Seu celular + sua central") +
-        "<h1>Ligou o carro.<br><em>Wi-Fi a bordo.</em></h1><p>Monitore o hotspot do celular e veja quais recursos de Bluetooth a sua central oferece.</p>" +
+        label("Acesso Pessoal do iPhone") +
+        "<h1>O Wi-Fi caiu?<br><em>O app tenta<br>reconectar.</em></h1><p>Em centrais compatíveis, o app aciona o atalho do iPhone para religar o hotspot sem você pegar o celular.</p>" +
         primary("modes", "Começar configuração") +
         "</div>" +
         art() +
@@ -169,10 +169,10 @@ function draw() {
             sym(ico, available) +
             "<strong>" +
             {
-              fyt: "Áudio no iPhone",
-              native: "Áudio no iPhone",
-              radio: "Áudio no iPhone",
-              android: "Áudio no carro",
+              fyt: "Reconexão automática",
+              native: "Reconexão automática",
+              radio: "Reconexão automática",
+              android: "Manter o viva-voz",
               wifi: "Somente Wi-Fi",
             }[id] +
             "</strong><small>" +
@@ -181,23 +181,23 @@ function draw() {
             (id === "radio"
               ? "Ver riscos →"
               : pulsing(id)
-                ? "Usar pulso →"
+                ? "Configurar →"
                 : "Selecionar →") +
             "</b></span>",
           "",
-          "choice",
+          pulsing(id) ? "choice focusChoice" : "choice",
           !available,
         );
       const auto = S.ready ? "fyt" : S.direct ? "native" : "radio";
       body =
-        label("Escolha pelo uso") +
-        '<h1>Como você usa o celular?</h1><div class="choices">' +
+        label("Acesso Pessoal do iPhone") +
+        '<h1>E se o Wi-Fi cair?</h1><div class="choices">' +
         (S.ready || S.adapter
           ? card(
               auto,
               "pulse",
               true,
-              "Quero ativar o hotspot pelo atalho e deixar o áudio e as chamadas no iPhone.",
+              "Após 90 s sem Wi-Fi, a central tenta reativar o hotspot pelo Bluetooth e desconecta.",
             )
           : "") +
         (S.adapter
@@ -205,21 +205,21 @@ function draw() {
               "android",
               "bt",
               true,
-              "Uso o viva-voz do carro. A central já conecta meu iPhone ao ligar.",
+              "O iPhone fica conectado ao carro. O atalho só roda quando o Bluetooth conecta.",
             )
           : "") +
         card(
           "wifi",
           "wifi",
           true,
-          "Uso Android ou já ligo o hotspot. Só quero que a central tente voltar ao Wi-Fi.",
+          "A central procura a rede salva. O hotspot do celular precisa estar ligado.",
         ) +
         "</div>";
       right = S.disabledFyt
         ? button("fytSettings", "Ver serviço desativado", "info")
         : hint(
             S.ready || S.direct
-              ? "O pulso conecta por alguns segundos e depois desconecta."
+              ? "Na partida, a reconexão automática começa sem esperar os 90 s."
               : S.adapter
                 ? "O pulso experimental desliga todo o Bluetooth da central."
                 : "Bluetooth não detectado. O Wi-Fi funciona sem ele.",
@@ -405,6 +405,7 @@ function draw() {
           linked &&
           /internet respondeu/.test(S.status) &&
           Date.now() - S.updated < 75000;
+      const countdown = pulse && !linked && S.remaining > 0 && !S.busy;
       const stat = (i, t, v) =>
         '<div class="stat"><div class="sub">' +
         icon(i) +
@@ -424,13 +425,17 @@ function draw() {
             ? "Internet conectada"
             : linked
               ? "Wi-Fi conectado"
-              : "Aguardando hotspot") +
+              : countdown || S.busy
+                ? "Reconectando…"
+                : "Aguardando hotspot") +
         '</h1><p class="cut" style="max-width:49vw">' +
         esc(
           S.active
-            ? current === "wifi"
-              ? S.status
-              : S.pulse
+            ? countdown
+              ? "Nova tentativa pelo Bluetooth em " + S.remaining + " s"
+              : current === "wifi" || S.status === "Wi-Fi desligado"
+                ? S.status
+                : S.pulse
             : "Retome para usar a automação.",
         ) +
         "</p></div>" +

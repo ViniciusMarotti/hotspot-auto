@@ -24,7 +24,7 @@ function demo(k, v) {
 if (!window.Native) {
   let demoState = {
     report:
-      "Hotspot Auto 0.3.0 • Android API 29 • Central de exemplo • FYT: sim • Adaptador Android: sim • Modo: fyt",
+      "Hotspot Auto 0.3.1 • Android API 29 • Central de exemplo • FYT: sim • Adaptador Android: sim • Modo: fyt",
     mode: "fyt",
     browse: "fyt",
     adapter: true,
@@ -62,6 +62,15 @@ if (!window.Native) {
   if (page !== "welcome") {
     pick = demoState.devices[0];
     chosen = demoState.ssid;
+  }
+  if (name === "recover") {
+    page = "home";
+    demoState.saved = demoState.ssid;
+    demoState.ssid = "";
+    demoState.active = true;
+    demoState.phone = demoState.devices[0].name;
+    demoState.remaining = 42;
+    demoState.status = "Aguardando conexão Wi-Fi";
   }
   demoState.updated = Date.now();
   receive(demoState);

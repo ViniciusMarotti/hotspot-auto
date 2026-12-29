@@ -11,6 +11,47 @@ import java.util.concurrent.*;
 
 public class Monitor extends Service {
   volatile Driver pulse;
+  volatile long nextPulse;
+  volatile int recoveryId;
+  final ConnectivityManager.NetworkCallback wifiEvents =
+      new ConnectivityManager.NetworkCallback() {
+        public void onLost(Network network) {
+          if (!pool.isShutdown())
+            pool.execute(
+                () -> {
+                  if (!hasNetwork()) check();
+                });
+        }
+
+        public void onAvailable(Network network) {
+          recoveryId++;
+          nextPulse = 0;
+          if (!pool.isShutdown()) {
+            pool.execute(() -> resetLoss());
+            pool.schedule(Monitor.this::check, 2, TimeUnit.SECONDS);
+          }
+        }
+      };
+
+  void observeWifi() {
+    try {
+      getSystemService(ConnectivityManager.class)
+          .registerNetworkCallback(
+              new NetworkRequest.Builder()
+                  .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
+                  .addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
+                  .build(),
+              wifiEvents,
+              new Handler(Looper.getMainLooper()));
+    } catch (RuntimeException ignored) {
+    }
+  }
+
+  void resetLoss() {
+    lost = -1;
+    nextPulse = 0;
+    attempts = missing = tries = 0;
+  }
 
   void configure() {
     watch(this, on(this));
@@ -20,8 +61,8 @@ public class Monitor extends Service {
     pool.execute(
         () -> {
           prior = false;
-          lost = -1;
-          attempts = missing = tries = ok = fail = drops = 0;
+          resetLoss();
+          ok = fail = drops = 0;
           check();
         });
   }
@@ -103,8 +144,7 @@ public class Monitor extends Service {
     if (!pool.isShutdown())
       pool.execute(
           () -> {
-            lost = -1;
-            attempts = tries = missing = 0;
+            resetLoss();
           });
     int id = boot();
     if (id >= 0) prefs(this).edit().putInt("boot", id).apply();
@@ -119,6 +159,8 @@ public class Monitor extends Service {
               || "local.action.accoff".equals(a)
               || Intent.ACTION_SCREEN_OFF.equals(a)) {
             off = true;
+            recoveryId++;
+            nextPulse = 0;
             prefs(c).edit().putBoolean("off", true).apply();
             pulse.cancelStart();
             return;
@@ -156,6 +198,7 @@ public class Monitor extends Service {
     f.addAction("local.action.accon");
     f.addAction("local.action.accoff");
     running = this;
+    observeWifi();
     registerReceiver(wake, f);
     prefs(this).edit().remove("updated").remove("status").apply();
     configure();
@@ -185,6 +228,10 @@ public class Monitor extends Service {
 
   public void onDestroy() {
     running = null;
+    try {
+      getSystemService(ConnectivityManager.class).unregisterNetworkCallback(wifiEvents);
+    } catch (RuntimeException ignored) {
+    }
     unregisterReceiver(wake);
     if (pulse != null) pulse.close();
     pool.shutdownNow();
@@ -203,20 +250,28 @@ public class Monitor extends Service {
   }
 
   void recover() {
-    if (!pool.isShutdown())
-      pool.execute(
+    if (pool.isShutdown()) return;
+    final int cycle = ++recoveryId;
+    final Driver driver = pulse;
+    for (int seconds : new int[] {0, 5, 15, 30})
+      pool.schedule(
           () -> {
+            if (driver != pulse || cycle != recoveryId) return;
             try {
               WifiManager w = (WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE);
-              if (on(this)
-                  && getSystemService(PowerManager.class).isInteractive()
-                  && !hasNetwork()
-                  && w.isWifiEnabled()
-                  && w.getConnectionInfo().getSupplicantState() == SupplicantState.DISCONNECTED)
-                w.reconnect();
-            } catch (Exception ignored) {
+              if (Policy.retryWifi(
+                  on(this),
+                  getSystemService(PowerManager.class).isInteractive(),
+                  hasNetwork(),
+                  w.isWifiEnabled(),
+                  w.getConnectionInfo().getSupplicantState() == SupplicantState.DISCONNECTED)) {
+                show(w.reconnect() ? "Buscando o Wi-Fi do celular" : "Reconexão indisponível");
+              }
+            } catch (RuntimeException ignored) {
             }
-          });
+          },
+          seconds,
+          TimeUnit.SECONDS);
   }
 
   boolean hasNetwork() {
@@ -233,8 +288,7 @@ public class Monitor extends Service {
     ConnectivityManager cm = getSystemService(ConnectivityManager.class);
     WifiManager wm = (WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE);
     if (!wm.isWifiEnabled()) {
-      lost = -1;
-      attempts = missing = tries = 0;
+      resetLoss();
       prior = false;
       show("Wi-Fi desligado");
       return;
@@ -248,8 +302,7 @@ public class Monitor extends Service {
       if (lp == null) continue;
       for (RouteInfo r : lp.getRoutes())
         if (r.isDefaultRoute() && r.getGateway() != null) {
-          lost = -1;
-          attempts = missing = tries = 0;
+          resetLoss();
           prior =
               Policy.accepts(
                   prefs(this).getBoolean("any", false),
@@ -280,13 +333,30 @@ public class Monitor extends Service {
           return;
         }
     }
+    if (hasNetwork()) {
+      resetLoss();
+      show("Wi-Fi obtendo endereço");
+      return;
+    }
     long now = SystemClock.elapsedRealtime();
     if (lost < 0) lost = now;
     if (missing++ == 0 && prior) drops++;
     Driver current = pulse;
-    if (Policy.due(prefs(this).getString("mode", "fyt"), now - lost, attempts, hasNetwork())) {
+    String mode = prefs(this).getString("mode", "fyt");
+    if (Policy.due(mode, now - lost, attempts, hasNetwork())) {
       attempts++;
       current.request(false);
+    }
+    long due = Policy.pulse(mode) && attempts < 2 ? lost + Policy.at(attempts) : 0;
+    if (due != nextPulse) {
+      nextPulse = due;
+      if (due > 0)
+        pool.schedule(
+            () -> {
+              if (nextPulse == due && current == pulse) check();
+            },
+            Math.max(1, due - now),
+            TimeUnit.MILLISECONDS);
     }
     if (!hasNetwork()
         && (tries < 4 ? missing % 2 == 1 : missing % 10 == 0)

@@ -639,3 +639,22 @@ footer span,
     font-size: 3.2vw;
   }
 }
+
+.focusChoice {
+  background: #10312e;
+  border-color: #51bd9e;
+}
+.focusChoice strong {
+  color: var(--mint);
+}
+.choice strong {
+  font-size: 1.82vw;
+}
+.choice small {
+  min-height: 8.7vw;
+}
+@media (max-aspect-ratio: 5/4) {
+  .choice strong {
+    font-size: 4vw;
+  }
+}

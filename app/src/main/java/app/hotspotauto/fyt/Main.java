@@ -45,7 +45,7 @@ public final class Main extends Activity {
   }
 
   String diagnostics() {
-    return "Hotspot Auto 0.3.0 • Android API "
+    return "Hotspot Auto 0.3.1 • Android API "
         + Build.VERSION.SDK_INT
         + " • "
         + Build.MANUFACTURER
@@ -154,6 +154,12 @@ public final class Main extends Activity {
       JSONArray devices = new JSONArray();
       Map<String, String> pairs = pairs();
       ids = new ArrayList<>(pairs.keySet());
+      Monitor service = Monitor.running;
+      if (service != null)
+        o.put(
+                "remaining",
+                Math.max(0, (service.nextPulse - SystemClock.elapsedRealtime() + 999) / 1000))
+            .put("busy", service.pulse != null && service.pulse.busy);
       o.put("revision", prefs.getInt("revision", 0))
           .put("mode", prefs.getString("mode", "fyt"))
           .put("browse", browse)

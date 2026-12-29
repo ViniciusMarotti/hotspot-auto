@@ -40,6 +40,14 @@ public final class PolicyTest {
     assert Policy.release(true, 5000, false);
     assert !Policy.release(false, 5000, false);
     assert Policy.release(false, 0, true);
+    assert Policy.at(0) == 90000;
+    assert Policy.at(1) == 390000;
+    assert Policy.retryWifi(true, true, false, true, true);
+    assert !Policy.retryWifi(true, true, true, true, true);
+    assert !Policy.retryWifi(true, true, false, true, false);
+    assert !Policy.retryWifi(false, true, false, true, true);
+    assert !Policy.retryWifi(true, false, false, true, true);
+    assert !Policy.retryWifi(true, true, false, false, true);
     System.out.println("Policy OK");
   }
 }
