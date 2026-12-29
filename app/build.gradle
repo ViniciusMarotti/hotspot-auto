@@ -1,0 +1,16 @@
+plugins { id 'com.android.application' version '8.7.3' }
+android {
+    namespace 'app.hotspotauto.fyt'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'app.hotspotauto.fyt'
+        minSdk 28
+        targetSdk 28 // FYT Android 10: WifiManager.reconnect
+        versionCode 1
+        versionName '0.1.0'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+}
