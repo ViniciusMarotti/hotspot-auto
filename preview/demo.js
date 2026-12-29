@@ -1,5 +1,6 @@
 // Prévia no navegador. Estes dados fictícios não fazem parte do APK.
 function demo(k, v) {
+  if (k === "language") S.language = v;
   if (k === "associate") pick.allowed = true;
   if (k === "mode") S.browse = v;
   if (k === "pause") S.active = false;
@@ -24,7 +25,7 @@ function demo(k, v) {
 if (!window.Native) {
   let demoState = {
     report:
-      "Hotspot Auto 0.3.1 • Android API 29 • Central de exemplo • FYT: sim • Adaptador Android: sim • Modo: fyt",
+      "Hotspot Auto 0.4.0 • Android API 29 • Central de exemplo • FYT: sim • Adaptador Android: sim • Modo: fyt",
     mode: "fyt",
     browse: "fyt",
     adapter: true,
@@ -47,7 +48,16 @@ if (!window.Native) {
     fail: 0,
     drops: 0,
   };
-  const name = location.hash.slice(1);
+  const route = location.hash.slice(1).split("-");
+  const name = route.pop();
+  demoState.language = route[0] || "pt";
+  if (demoState.language !== "pt") {
+    demoState.devices[0].name = "iPhone 01";
+    demoState.devices[1].name = "iPhone 02";
+    demoState.ssid = "Marotti Wi-Fi";
+  }
+  demoState.report =
+    "Hotspot Auto 0.4.0 • Android API 29 • FYT ✓ • Bluetooth ✓";
   if (["home", "help", "settings"].includes(name)) {
     demoState.saved = demoState.ssid;
     demoState.phone = demoState.devices[0].name;

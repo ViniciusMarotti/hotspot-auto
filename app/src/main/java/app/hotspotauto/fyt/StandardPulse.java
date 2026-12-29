@@ -33,7 +33,7 @@ final class StandardPulse extends AndroidLink {
 
   void bind() {
     super.bind();
-    if (registered) note("Pulso pronto • teste com o carro parado");
+    if (registered) note("Pulso pronto");
   }
 
   void ignition(String reason) {

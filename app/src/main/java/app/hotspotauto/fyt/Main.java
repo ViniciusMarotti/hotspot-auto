@@ -45,19 +45,23 @@ public final class Main extends Activity {
   }
 
   String diagnostics() {
-    return "Hotspot Auto 0.3.1 • Android API "
+    return "Hotspot Auto 0.4.0 • Android API "
         + Build.VERSION.SDK_INT
         + " • "
         + Build.MANUFACTURER
         + " "
         + Build.MODEL
         + " • FYT: "
-        + (reader.remote != null
-            ? "ativo"
-            : disabled() ? "desativado" : fytInstalled() ? "sem resposta" : "não encontrado")
-        + " • Adaptador Android: "
-        + (AndroidLink.adapter(this) != null ? "sim" : "não detectado")
-        + " • Modo: "
+        + Strings.text(
+            this,
+            reader.remote != null
+                ? "ativo"
+                : disabled() ? "desativado" : fytInstalled() ? "sem resposta" : "não encontrado")
+        + " • Bluetooth: "
+        + Strings.text(this, AndroidLink.adapter(this) != null ? "sim" : "não detectado")
+        + " • "
+        + Strings.text(this, "Modo")
+        + ": "
         + prefs.getString("mode", prefs.contains("device") ? "fyt" : "—");
   }
 
@@ -151,6 +155,7 @@ public final class Main extends Activity {
     if (reader == null || !visible) return;
     try {
       JSONObject o = new JSONObject();
+      o.put("language", Strings.language(this));
       JSONArray devices = new JSONArray();
       Map<String, String> pairs = pairs();
       ids = new ArrayList<>(pairs.keySet());
@@ -198,7 +203,7 @@ public final class Main extends Activity {
   }
 
   void info(String s) {
-    Toast.makeText(this, s, Toast.LENGTH_LONG).show();
+    Toast.makeText(this, Strings.text(this, s), Toast.LENGTH_LONG).show();
   }
 
   void pause() {
@@ -216,6 +221,10 @@ public final class Main extends Activity {
             if (!visible || reader == null) return;
             try {
               switch (key) {
+                case "language":
+                  Strings.set(Main.this, value);
+                  if (Monitor.running != null) Monitor.running.notifyStatus();
+                  break;
                 case "report":
                   getSystemService(ClipboardManager.class)
                       .setPrimaryClip(ClipData.newPlainText("Hotspot Auto", diagnostics()));

@@ -14,6 +14,13 @@ const world = {
 };
 vm.createContext(world);
 vm.runInContext(
+  fs.readFileSync(
+    path.join(__dirname, "../app/src/main/assets/languages.js"),
+    "utf8",
+  ),
+  world,
+);
+vm.runInContext(
   fs.readFileSync(path.join(__dirname, "../app/src/main/assets/ui.js"), "utf8"),
   world,
 );
@@ -151,7 +158,7 @@ assert.ok(!root.innerHTML.includes("Testar pulso"));
 click("settings");
 click("change");
 update({ adapter: true, direct: false, ready: false });
-has("Ver riscos");
+has("Ver detalhes");
 click("use-radio");
 has("Autorizo ligar e desligar");
 click("consentYes");
@@ -184,4 +191,24 @@ update({
   btPermission: true,
 });
 has("Continuar");
-console.log("UI OK");
+for (const [language, title, bt, guide] of [
+  ["en", "Auto reconnect", "Requires Bluetooth", "Create the automation"],
+  [
+    "es",
+    "Reconexión automática",
+    "Requiere Bluetooth",
+    "Crea la automatización",
+  ],
+  ["pt", "Reconexão automática", "Requer Bluetooth", "Crie a automação"],
+]) {
+  click("modes");
+  update({ language, ready: true, adapter: true });
+  assert.ok(root.innerHTML.includes(title) && root.innerHTML.includes(bt));
+  click("use-fyt");
+  click("guide");
+  assert.ok(root.innerHTML.includes(guide));
+  click("wifi");
+  click("review");
+  assert.ok(!root.innerHTML.includes("undefined"));
+}
+console.log("UI OK • PT EN ES");

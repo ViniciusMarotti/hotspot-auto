@@ -658,3 +658,36 @@ footer span,
     font-size: 4vw;
   }
 }
+.languages {
+  display: flex;
+  align-items: center;
+  background: var(--panel);
+  padding: 0.27vw;
+  border-radius: 1vw;
+}
+.languages button {
+  min-height: 3.35vw;
+  padding: 0 1.15vw;
+  font-size: 1.35vw;
+  border-radius: 0.8vw;
+}
+.choice {
+  padding: 1.45vw;
+}
+.choice small {
+  font-size: 1.43vw;
+  min-height: 10.15vw;
+}
+@media (max-aspect-ratio: 5/4) {
+  .languages button {
+    font-size: 3vw;
+    min-height: 7vw;
+    padding: 0 2vw;
+  }
+  .choice small {
+    font-size: 3.2vw;
+  }
+  .choice {
+    padding: 3vw;
+  }
+}

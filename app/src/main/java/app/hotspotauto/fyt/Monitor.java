@@ -176,21 +176,25 @@ public class Monitor extends Service {
   int attempts = 0;
   int missing = 0, tries = 0, ok = 0, fail = 0, drops = 0;
 
-  public void onCreate() {
-    super.onCreate();
-    NotificationManager nm = getSystemService(NotificationManager.class);
-    nm.createNotificationChannel(
-        new NotificationChannel("wifi", "Hotspot Auto", NotificationManager.IMPORTANCE_LOW));
+  void notifyStatus() {
     startForeground(
         1,
         new Notification.Builder(this, "wifi")
             .setSmallIcon(android.R.drawable.stat_notify_sync_noanim)
             .setContentTitle("Hotspot Auto")
-            .setContentText("Toque para consultar ou pausar")
+            .setContentText(Strings.text(this, "Toque para consultar ou pausar"))
             .setContentIntent(
                 PendingIntent.getActivity(
                     this, 0, new Intent(this, Main.class), PendingIntent.FLAG_IMMUTABLE))
             .build());
+  }
+
+  public void onCreate() {
+    super.onCreate();
+    NotificationManager nm = getSystemService(NotificationManager.class);
+    nm.createNotificationChannel(
+        new NotificationChannel("wifi", "Hotspot Auto", NotificationManager.IMPORTANCE_LOW));
+    notifyStatus();
     IntentFilter f = new IntentFilter(Intent.ACTION_SCREEN_ON);
     f.addAction(Intent.ACTION_SCREEN_OFF);
     f.addAction(ACC);

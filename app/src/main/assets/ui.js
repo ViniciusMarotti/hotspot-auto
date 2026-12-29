@@ -74,6 +74,29 @@ const hint = (s, k = "info") =>
   '<div class="hint">' + icon(k) + esc(s) + "</div>";
 const sym = (k, green = false) =>
   '<span class="symbol ' + (green ? "green" : "") + '">' + icon(k) + "</span>";
+let lang = "pt";
+function tr(key) {
+  const values = Object.prototype.hasOwnProperty.call(words, key)
+    ? words[key]
+    : null;
+  return values && lang !== "pt" ? values[lang === "en" ? 0 : 1] : key;
+}
+function langs() {
+  return (
+    '<div class="languages">' +
+    ["pt", "en", "es"]
+      .map((k) =>
+        button(
+          "lang-" + k,
+          k.toUpperCase(),
+          "",
+          k === lang ? "primary" : "ghost",
+        ),
+      )
+      .join("") +
+    "</div>"
+  );
+}
 let page = "",
   pick = null,
   shown = "",
@@ -84,18 +107,22 @@ let mode = "fyt",
   any = false,
   revision = 0;
 let consent = false;
-const names = {
-  wifi: "Somente Wi-Fi",
-  android: "Manter conectado",
-  fyt: "Pulso automático",
-  native: "Pulso automático",
-  radio: "Pulso experimental",
-};
+function modeNames() {
+  return {
+    wifi: tr("Somente Wi-Fi"),
+    android: tr("Manter conectado"),
+    fyt: tr("Pulso automático"),
+    native: tr("Pulso automático"),
+    radio: tr("Controle do Bluetooth"),
+  };
+}
 const pulsing = (m) => ["fyt", "native", "radio"].includes(m);
 const stages = ["welcome", "modes", "phone", "guide", "wifi", "review"];
 const label = (t) => '<div class="eyebrow">' + t + "</div>";
 function receive(s) {
   S = s;
+  lang = s.language || lang;
+  document.documentElement && (document.documentElement.lang = lang);
   const configured = s.configured || s.saved;
   if (!page) page = configured ? "home" : "welcome";
   if (waiting === "reset" && !configured) {
@@ -120,46 +147,70 @@ function draw() {
   const step = flow.indexOf(page);
   const current = S.mode || "fyt",
     pulse = pulsing(current);
-  const network = any ? "Qualquer Wi-Fi" : chosen;
+  const network = any ? tr("Qualquer Wi-Fi") : chosen;
   const header =
-    '<header><div class="brand"><div class="logo">' +
+    "<header>" +
+    '<div class="brand">' +
+    '<div class="logo">' +
     icon("pulse") +
-    '</div>Hotspot Auto<span class="credit">por Marotti</span></div>' +
+    ("</div>" +
+      "Hotspot Auto" +
+      '<span class="credit">' +
+      tr("por Marotti") +
+      "</span>" +
+      "</div>") +
     (step > 0
-      ? '<div class="steps">Etapa ' +
+      ? '<div class="steps">' +
+        tr("Etapa ") +
         step +
-        " de " +
+        tr(" de ") +
         (flow.length - 1) +
         flow
           .slice(1)
           .map((_, n) => n + 1)
-          .map((i) => '<b class="' + (i <= step ? "done" : "") + '"></b>')
+          .map(
+            (i) => '<b class="' + (i <= step ? "done" : "") + ('">' + "</b>"),
+          )
           .join("") +
         "</div>"
       : page === "consent"
-        ? button("modes", "Voltar", "back", "ghost")
+        ? button("modes", tr("Voltar"), "back", "ghost")
         : page === "home"
-          ? button("settings", "Ajustes", "menu", "ghost")
+          ? button("settings", tr("Ajustes"), "menu", "ghost")
           : page === "welcome"
-            ? '<div class="sub">Android 9+</div>'
-            : button("home", "Painel", "back", "ghost")) +
+            ? langs()
+            : button("home", tr("Painel"), "back", "ghost")) +
     "</header>";
   let body = "",
-    left = button("back", "Voltar", "back", "ghost"),
+    left = button("back", tr("Voltar"), "back", "ghost"),
     right = "",
     note = "";
   switch (page) {
     case "welcome":
       body =
-        '<div class="hero"><div>' +
-        label("Acesso Pessoal do iPhone") +
-        "<h1>O Wi-Fi caiu?<br><em>O app tenta<br>reconectar.</em></h1><p>Em centrais compatíveis, o app aciona o atalho do iPhone para religar o hotspot sem você pegar o celular.</p>" +
-        primary("modes", "Começar configuração") +
+        '<div class="hero">' +
+        "<div>" +
+        label(tr("Acesso Pessoal do iPhone")) +
+        ("<h1>" +
+          tr("O Wi-Fi caiu?") +
+          "<br>" +
+          "<em>" +
+          tr("Reconexão") +
+          "<br>" +
+          tr("automática.") +
+          "</em>" +
+          "</h1>" +
+          "<p>" +
+          tr(
+            "A central usa o Bluetooth para acionar o atalho do iPhone e reativar o Acesso Pessoal.",
+          ) +
+          "</p>") +
+        primary("modes", tr("Começar configuração")) +
         "</div>" +
         art() +
         "</div>";
-      left = hint("Configure com o carro estacionado.");
-      right = hint("Sem conta. Ajustes salvos na central.", "shield");
+      left = hint(tr("Requer Bluetooth para acionar o atalho."));
+      right = hint(tr("Sem conta. Ajustes salvos na central."), "shield");
       break;
     case "modes": {
       const card = (id, ico, available, desc) =>
@@ -169,35 +220,40 @@ function draw() {
             sym(ico, available) +
             "<strong>" +
             {
-              fyt: "Reconexão automática",
-              native: "Reconexão automática",
-              radio: "Reconexão automática",
-              android: "Manter o viva-voz",
-              wifi: "Somente Wi-Fi",
+              fyt: tr("Reconexão automática"),
+              native: tr("Reconexão automática"),
+              radio: tr("Reconexão automática"),
+              android: tr("Manter o viva-voz"),
+              wifi: tr("Somente Wi-Fi"),
             }[id] +
-            "</strong><small>" +
+            ("</strong>" + "<small>") +
             desc +
-            "</small><b>" +
+            ("</small>" + "<b>") +
             (id === "radio"
-              ? "Ver riscos →"
+              ? tr("Ver detalhes →")
               : pulsing(id)
-                ? "Configurar →"
-                : "Selecionar →") +
-            "</b></span>",
+                ? tr("Configurar →")
+                : tr("Selecionar →")) +
+            ("</b>" + "</span>"),
           "",
           pulsing(id) ? "choice focusChoice" : "choice",
           !available,
         );
       const auto = S.ready ? "fyt" : S.direct ? "native" : "radio";
       body =
-        label("Acesso Pessoal do iPhone") +
-        '<h1>E se o Wi-Fi cair?</h1><div class="choices">' +
+        label(tr("Acesso Pessoal do iPhone")) +
+        ("<h1>" +
+          tr("E se o Wi-Fi cair?") +
+          "</h1>" +
+          '<div class="choices">') +
         (S.ready || S.adapter
           ? card(
               auto,
               "pulse",
               true,
-              "Após 90 s sem Wi-Fi, a central tenta reativar o hotspot pelo Bluetooth e desconecta.",
+              tr(
+                "Requer Bluetooth. Após 90 s sem Wi-Fi, a central conecta o iPhone para o atalho religar o hotspot e depois desconecta.",
+              ),
             )
           : "") +
         (S.adapter
@@ -205,46 +261,79 @@ function draw() {
               "android",
               "bt",
               true,
-              "O iPhone fica conectado ao carro. O atalho só roda quando o Bluetooth conecta.",
+              tr(
+                "O Bluetooth fica conectado para chamadas. Se o Wi-Fi cair, o app não dispara o atalho de novo.",
+              ),
             )
           : "") +
         card(
           "wifi",
           "wifi",
           true,
-          "A central procura a rede salva. O hotspot do celular precisa estar ligado.",
+          tr(
+            "Dispensa Bluetooth. A central procura a rede salva, mas você precisa ligar o hotspot.",
+          ),
         ) +
         "</div>";
       right = S.disabledFyt
-        ? button("fytSettings", "Ver serviço desativado", "info")
+        ? button("fytSettings", tr("Ver serviço desativado"), "info")
         : hint(
             S.ready || S.direct
-              ? "Na partida, a reconexão automática começa sem esperar os 90 s."
+              ? tr(
+                  "Na partida, o Bluetooth aciona o atalho sem esperar os 90 s.",
+                )
               : S.adapter
-                ? "O pulso experimental desliga todo o Bluetooth da central."
-                : "Bluetooth não detectado. O Wi-Fi funciona sem ele.",
+                ? tr("Este pulso desliga todo o Bluetooth da central.")
+                : tr("Bluetooth não detectado. O Wi-Fi funciona sem ele."),
           );
       break;
     }
     case "consent": {
       body =
-        label("Pulso experimental") +
-        '<h1>Desligar o Bluetooth do carro?</h1><p style="margin:1.5vw 0">Ao ligar a central, ao acordar ou após 90 s sem Wi-Fi, o app pode desligar e religar o Bluetooth para o iPhone reconectar sozinho. Depois de 5 segundos conectado, desliga o Bluetooth da central e deixa desligado.</p><div class="box">Use só com um iPhone pareado e sem outros acessórios Bluetooth. O pulso pode interromper áudio e chamadas. Se a central não reconectar sozinha, o atalho não vai disparar.</div>';
-      left = button("modes", "Cancelar", "back");
-      right = primary("consentYes", "Autorizo ligar e desligar");
+        label(tr("Controle do Bluetooth")) +
+        ("<h1>" +
+          tr("Desligar o Bluetooth do carro?") +
+          "</h1>" +
+          '<p style="margin:1.5vw 0">' +
+          tr(
+            "Ao ligar a central, ao acordar ou após 90 s sem Wi-Fi, o app pode desligar e religar o Bluetooth para o iPhone reconectar sozinho. Depois de 5 segundos conectado, desliga o Bluetooth da central e deixa desligado.",
+          ) +
+          "</p>" +
+          '<div class="box">' +
+          tr(
+            "Use só com um iPhone pareado e sem outros acessórios Bluetooth. O pulso pode interromper áudio e chamadas. Se a central não reconectar sozinha, o atalho não vai disparar.",
+          ) +
+          "</div>");
+      left = button("modes", tr("Cancelar"), "back");
+      right = primary("consentYes", tr("Autorizo ligar e desligar"));
       break;
     }
     case "phone":
       body =
-        '<div class="split"><div class="col">' +
-        label(names[mode]) +
-        "<h1>Escolha seu<br>iPhone</h1><p>Abra Ajustes › Bluetooth no iPhone. Pareie com a central e selecione o aparelho ao lado.</p>" +
-        button("bt", "Abrir Bluetooth da central", "bt") +
-        '</div><div><div class="row spread"><h2>Pareados</h2>' +
-        button("refresh", "Atualizar", "reload", "ghost") +
-        '</div><div class="list">' +
+        '<div class="split">' +
+        '<div class="col">' +
+        label(modeNames()[mode]) +
+        ("<h1>" +
+          tr("Escolha seu") +
+          "<br>" +
+          "iPhone" +
+          "</h1>" +
+          "<p>" +
+          tr(
+            "Abra Ajustes › Bluetooth no iPhone. Pareie com a central e selecione o aparelho ao lado.",
+          ) +
+          "</p>") +
+        button("bt", tr("Abrir Bluetooth da central"), "bt") +
+        ("</div>" +
+          "<div>" +
+          '<div class="row spread">' +
+          "<h2>" +
+          tr("Pareados") +
+          "</h2>") +
+        button("refresh", tr("Atualizar"), "reload", "ghost") +
+        ("</div>" + '<div class="list">') +
         (mode !== "fyt" && !S.btPermission
-          ? button("btPermission", "Permitir Bluetooth", "bt")
+          ? button("btPermission", tr("Permitir Bluetooth"), "bt")
           : S.devices
               .map(
                 (d, i) =>
@@ -256,140 +345,232 @@ function draw() {
                   i +
                   '">' +
                   sym("phone") +
-                  '<div><div class="cut">' +
+                  ("<div>" + '<div class="cut">') +
                   esc(d.name) +
-                  '</div><div class="sub">Final ' +
+                  ("</div>" + '<div class="sub">' + tr("Final ")) +
                   esc(d.id) +
-                  '</div></div><div class="ring"></div></button>',
+                  ("</div>" +
+                    "</div>" +
+                    '<div class="ring">' +
+                    "</div>" +
+                    "</button>"),
               )
               .join("") ||
-            '<div class="box"><p>' +
+            '<div class="box">' +
+              "<p>" +
               (S.ready || mode !== "fyt"
-                ? "Nenhum aparelho encontrado. Volte após o pareamento e toque em Atualizar."
-                : "Aguardando o módulo Bluetooth FYT. Se esta mensagem persistir, confira a compatibilidade da central.") +
-              "</p></div>") +
-        "</div></div></div>";
+                ? tr(
+                    "Nenhum aparelho encontrado. Volte após o pareamento e toque em Atualizar.",
+                  )
+                : tr(
+                    "Aguardando o módulo Bluetooth FYT. Se esta mensagem persistir, confira a compatibilidade da central.",
+                  )) +
+              ("</p>" + "</div>")) +
+        ("</div>" + "</div>" + "</div>");
       const validPick = pick && S.browse === mode && S.devices.includes(pick);
       const single = mode !== "radio" || S.devices.length === 1;
       if (!single)
         note = hint(
-          "Este pulso exige só um iPhone pareado e Bluetooth ligado.",
+          tr("Este pulso exige só um iPhone pareado e Bluetooth ligado."),
         );
       if (mode === "native" && validPick && !pick.allowed)
-        right = primary("associate", "Autorizar no Android");
-      else right = primary("guide", "Continuar", !validPick || !single);
+        right = primary("associate", tr("Autorizar no Android"));
+      else right = primary("guide", tr("Continuar"), !validPick || !single);
       break;
     case "guide":
     case "help":
       body =
-        label("No iPhone  /  Atalhos") +
-        '<h1>Crie a automação</h1><div class="guide"><div>' +
+        label(tr("No iPhone  /  Atalhos")) +
+        ("<h1>" +
+          tr("Crie a automação") +
+          "</h1>" +
+          '<div class="guide">' +
+          "<div>") +
         [
-          "No iPhone, abra <strong>Atalhos › + › Editar</strong>. Busque <strong>Bluetooth</strong> e toque no resultado em <strong>Automação</strong>.",
-          "Em <strong>Dispositivo</strong>, escolha a multimídia já pareada. Marque <strong>For conectado</strong>.",
-          "Selecione <strong>Executar Imediatamente</strong>. Na busca de ações, digite <strong>Definir Acesso Pessoal</strong>.",
-          "Escolha <strong>Ativar Acesso Pessoal</strong> e salve.",
+          tr(
+            "No iPhone, abra <strong>Atalhos › + › Editar</strong>. Busque <strong>Bluetooth</strong> e toque no resultado em <strong>Automação</strong>.",
+          ),
+          tr(
+            "Em <strong>Dispositivo</strong>, escolha a multimídia já pareada. Marque <strong>For conectado</strong>.",
+          ),
+          tr(
+            "Selecione <strong>Executar Imediatamente</strong>. Na busca de ações, digite <strong>Definir Acesso Pessoal</strong>.",
+          ),
+          tr("Escolha <strong>Ativar Acesso Pessoal</strong> e salve."),
         ]
           .map(
             (s, i) =>
-              '<div class="line"><span class="num">' +
+              '<div class="line">' +
+              '<span class="num">' +
               (i + 1) +
-              "</span><div>" +
+              ("</span>" + "<div>") +
               s +
-              "</div></div>",
+              ("</div>" + "</div>"),
           )
           .join("") +
-        '</div><div class="box">' +
-        label("Resumo da automação") +
+        ("</div>" + '<div class="box">') +
+        label(tr("Resumo da automação")) +
         '<div class="row flow">' +
         sym("bt") +
-        '<div><div class="sub">For conectado</div><b>Bluetooth do carro</b></div></div><div style="margin:.55vw 1.8vw;color:#76989c">' +
+        ("<div>" +
+          '<div class="sub">' +
+          tr("For conectado") +
+          "</div>" +
+          "<b>" +
+          tr("Bluetooth do carro") +
+          "</b>" +
+          "</div>" +
+          "</div>" +
+          '<div style="margin:.55vw 1.8vw;color:#76989c">') +
         icon("down") +
-        '</div><div class="row flow">' +
+        ("</div>" + '<div class="row flow">') +
         sym("wifi", true) +
-        '<div><div class="sub">Executar</div><b>Ativar Acesso Pessoal</b></div></div></div></div>';
+        ("<div>" +
+          '<div class="sub">' +
+          tr("Executar") +
+          "</div>" +
+          "<b>" +
+          tr("Ativar Acesso Pessoal") +
+          "</b>" +
+          "</div>" +
+          "</div>" +
+          "</div>" +
+          "</div>");
       if (page === "help")
-        left = button("settings", "Ajustes", "back", "ghost");
+        left = button("settings", tr("Ajustes"), "back", "ghost");
       right = primary(
         page === "help" ? "home" : "wifi",
-        page === "help" ? "Voltar ao painel" : "Criei a automação",
+        page === "help" ? tr("Voltar ao painel") : tr("Criei a automação"),
       );
-      note = hint("Outra entrada no Atalhos é Automação › + › Bluetooth.");
+      note = hint(tr("Outra entrada no Atalhos é Automação › + › Bluetooth."));
       break;
     case "wifi":
       body =
-        '<div class="split"><div class="col">' +
+        '<div class="split">' +
+        '<div class="col">' +
         label("Wi-Fi") +
-        "<h1>Escolha o<br>hotspot</h1><p>Ative o hotspot no celular. No iPhone, abra Ajustes › Acesso Pessoal › Permitir Acesso a Outros. Conecte a central e volte aqui.</p>" +
-        button("wifiSettings", "Escolher rede Wi-Fi", "wifi") +
-        '</div><div class="box">' +
-        label("Rede atual da central") +
+        ("<h1>" +
+          tr("Escolha o") +
+          "<br>" +
+          tr("hotspot") +
+          "</h1>" +
+          "<p>" +
+          tr(
+            "Ative o hotspot no celular. No iPhone, abra Ajustes › Acesso Pessoal › Permitir Acesso a Outros. Conecte a central e volte aqui.",
+          ) +
+          "</p>") +
+        button("wifiSettings", tr("Escolher rede Wi-Fi"), "wifi") +
+        ("</div>" + '<div class="box">') +
+        label(tr("Rede atual da central")) +
         (S.ssid
           ? '<div class="row">' +
             sym("wifi", true) +
-            '<div><h2 class="cut">' +
+            ("<div>" + '<h2 class="cut">') +
             esc(S.ssid) +
-            '</h2><div class="sub">Conectada</div></div></div><p style="margin-top:1.6vw">Confira o nome antes de salvar. Para trocar, escolha outra rede no Android.</p>'
+            ("</h2>" +
+              '<div class="sub">' +
+              tr("Conectada") +
+              "</div>" +
+              "</div>" +
+              "</div>" +
+              '<p style="margin-top:1.6vw">' +
+              tr(
+                "Confira o nome antes de salvar. Para trocar, escolha outra rede no Android.",
+              ) +
+              "</p>")
           : "<p>" +
             (S.permission
-              ? "Conecte-se ao Wi-Fi e confira se a localização da central está ligada."
-              : "O Android exige permissão de localização para ler o nome da rede. O Hotspot Auto não consulta coordenadas.") +
-            '</p><div class="row">' +
+              ? tr(
+                  "Conecte-se ao Wi-Fi e confira se a localização da central está ligada.",
+                )
+              : tr(
+                  "O Android exige permissão de localização para ler o nome da rede. O Hotspot Auto não consulta coordenadas.",
+                )) +
+            ("</p>" + '<div class="row">') +
             button(
               S.permission ? "location" : "permission",
-              S.permission ? "Abrir localização" : "Permitir leitura da rede",
+              S.permission
+                ? tr("Abrir localização")
+                : tr("Permitir leitura da rede"),
               "wifi",
             ) +
             "</div>") +
-        "</div></div>";
-      right = primary("review", "Usar esta rede", !S.ssid);
-      note = button("any", "Qualquer Wi-Fi", "wifi", "ghost");
+        ("</div>" + "</div>");
+      right = primary("review", tr("Usar esta rede"), !S.ssid);
+      note = button("any", tr("Qualquer Wi-Fi"), "wifi", "ghost");
       break;
     case "review":
       body =
-        '<div class="split"><div class="col">' +
-        label(names[mode]) +
-        "<h1>Tudo pronto<br>para ligar?</h1><p>" +
+        '<div class="split">' +
+        '<div class="col">' +
+        label(modeNames()[mode]) +
+        ("<h1>" +
+          tr("Tudo pronto") +
+          "<br>" +
+          tr("para ligar?") +
+          "</h1>" +
+          "<p>") +
         (mode === "wifi"
-          ? "O Android escolhe entre as redes salvas. O monitor pede reconexão quando o Wi-Fi cai. O hotspot precisa estar ligado."
+          ? tr(
+              "O Android escolhe entre as redes salvas. O monitor pede reconexão quando o Wi-Fi cai. O hotspot precisa estar ligado.",
+            )
           : mode === "android"
-            ? "Quando a central conectar o iPhone, o atalho ativa o hotspot. O app pede reconexão Wi-Fi. Áudio e chamadas podem ficar na central."
+            ? tr(
+                "Quando a central conectar o iPhone, o atalho ativa o hotspot. O app pede reconexão Wi-Fi. Áudio e chamadas podem ficar na central.",
+              )
             : mode === "radio"
-              ? "Você autorizou o controle do Bluetooth inteiro da central. Após a conexão breve, ele fica desligado. Use Testar pulso com o carro parado."
-              : "Ao ligar ou acordar, a central tenta um pulso de " +
+              ? tr(
+                  "Você autorizou o controle do Bluetooth inteiro da central. Após a conexão breve, ele fica desligado.",
+                )
+              : tr("Ao ligar ou acordar, a central tenta um pulso de ") +
                 (mode === "native" ? 5 : 4) +
-                " segundos. Se o Wi-Fi cair, tenta de novo após 90 segundos.") +
-        '</p></div><div class="box">' +
-        label("Sua configuração") +
+                tr(
+                  " segundos. Se o Wi-Fi cair, tenta de novo após 90 segundos.",
+                )) +
+        ("</p>" + "</div>" + '<div class="box">') +
+        label(tr("Sua configuração")) +
         '<div class="row">' +
         sym("phone") +
-        '<div><div class="sub">Bluetooth</div><h2 class="cut">' +
+        ("<div>" +
+          '<div class="sub">' +
+          "Bluetooth" +
+          "</div>" +
+          '<h2 class="cut">') +
         esc(
           mode === "wifi"
-            ? "Sem Bluetooth"
+            ? tr("Sem Bluetooth")
             : pick
               ? pick.name
-              : "Escolha novamente",
+              : tr("Escolha novamente"),
         ) +
-        '</h2></div></div><div class="row">' +
+        ("</h2>" + "</div>" + "</div>" + '<div class="row">') +
         sym("wifi", true) +
-        '<div><div class="sub">Hotspot</div><h2 class="cut">' +
+        ("<div>" +
+          '<div class="sub">' +
+          tr("Hotspot") +
+          "</div>" +
+          '<h2 class="cut">') +
         esc(network) +
-        '</h2></div></div><p class="small" style="margin-top:1.5vw">' +
+        ("</h2>" +
+          "</div>" +
+          "</div>" +
+          '<p class="small" style="margin-top:1.5vw">') +
         (!any && S.ssid !== chosen
-          ? "A rede mudou. Volte à etapa anterior."
-          : "O app testa a internet a cada 30 s na rede indicada. O destino recebe seu IP.") +
-        "</p></div></div>";
+          ? tr("A rede mudou. Volte à etapa anterior.")
+          : tr(
+              "O app testa a internet a cada 30 s na rede indicada. O destino recebe seu IP.",
+            )) +
+        ("</p>" + "</div>" + "</div>");
       note = hint(
         pulsing(mode)
-          ? "O áudio pode mudar durante o pulso."
+          ? tr("O áudio pode mudar durante o pulso.")
           : any
-            ? "O teste roda em toda rede Wi-Fi conectada."
-            : "A senha fica no Android.",
+            ? tr("O teste roda em toda rede Wi-Fi conectada.")
+            : tr("A senha fica no Android."),
       );
       right = primary(
         "save",
-        "Ativar monitor",
+        tr("Ativar monitor"),
         S.browse !== mode ||
           (mode === "radio" && (!consent || S.devices.length !== 1)) ||
           (mode === "native" && (!pick || !pick.allowed)) ||
@@ -407,107 +588,130 @@ function draw() {
           Date.now() - S.updated < 75000;
       const countdown = pulse && !linked && S.remaining > 0 && !S.busy;
       const stat = (i, t, v) =>
-        '<div class="stat"><div class="sub">' +
+        '<div class="stat">' +
+        '<div class="sub">' +
         icon(i) +
         t +
-        '</div><b class="cut">' +
+        ("</div>" + '<b class="cut">') +
         esc(v) +
-        "</b></div>";
+        ("</b>" + "</div>");
       body =
-        '<div class="story"><div><div class="row" style="margin-bottom:1.5vw"><div class="pill ' +
+        '<div class="story">' +
+        "<div>" +
+        '<div class="row" style="margin-bottom:1.5vw">' +
+        '<div class="pill ' +
         (!S.active || !ok ? "warn" : "") +
-        '"><span class="dot"></span>' +
-        (S.active ? "Monitor ativo" : "Monitor pausado") +
-        "</div></div><h1>" +
+        ('">' + '<span class="dot">' + "</span>") +
+        (S.active ? tr("Monitor ativo") : tr("Monitor pausado")) +
+        ("</div>" + "</div>" + "<h1>") +
         (!S.active
-          ? "Monitor pausado"
+          ? tr("Monitor pausado")
           : ok
-            ? "Internet conectada"
+            ? tr("Internet conectada")
             : linked
-              ? "Wi-Fi conectado"
+              ? tr("Wi-Fi conectado")
               : countdown || S.busy
-                ? "Reconectando…"
-                : "Aguardando hotspot") +
-        '</h1><p class="cut" style="max-width:49vw">' +
+                ? tr("Reconectando…")
+                : tr("Aguardando hotspot")) +
+        ("</h1>" + '<p class="cut" style="max-width:49vw">') +
         esc(
           S.active
             ? countdown
-              ? "Nova tentativa pelo Bluetooth em " + S.remaining + " s"
+              ? tr("Nova tentativa pelo Bluetooth em ") + S.remaining + " s"
               : current === "wifi" || S.status === "Wi-Fi desligado"
-                ? S.status
-                : S.pulse
-            : "Retome para usar a automação.",
+                ? tr(S.status)
+                : tr(S.pulse)
+            : tr("Retome para usar a automação."),
         ) +
-        "</p></div>" +
+        ("</p>" + "</div>") +
         art() +
-        '</div><div class="stats">' +
-        stat("phone", names[current], S.phone || "Sem Bluetooth") +
-        stat("wifi", "Rede monitorada", S.any ? "Qualquer Wi-Fi" : S.saved) +
+        ("</div>" + '<div class="stats">') +
+        stat("phone", modeNames()[current], S.phone || tr("Sem Bluetooth")) +
+        stat(
+          "wifi",
+          tr("Rede monitorada"),
+          S.any ? tr("Qualquer Wi-Fi") : S.saved,
+        ) +
         stat(
           "time",
-          "Último teste",
+          tr("Último teste"),
           S.active && S.updated
-            ? new Date(S.updated).toLocaleTimeString("pt-BR") +
+            ? new Date(S.updated).toLocaleTimeString(lang) +
                 " · " +
-                (ok ? "OK" : linked ? "Verificar" : "Sem rede")
+                (ok ? "OK" : linked ? tr("Verificar") : tr("Sem rede"))
             : "—",
         ) +
         "</div>";
       left = button(
         S.active ? "pause" : "resume",
-        S.active ? "Pausar" : "Retomar",
+        S.active ? tr("Pausar") : tr("Retomar"),
         S.active ? "pause" : "play",
       );
       right = button(
         "test",
-        pulse ? "Testar pulso" : "Testar Wi-Fi",
+        pulse ? tr("Testar pulso") : tr("Testar Wi-Fi"),
         "pulse",
         "primary",
         !S.active,
       );
       note = hint(
         pulse
-          ? "Teste com o carro parado e sem ligação."
-          : "A seleção da rede fica com o Android.",
+          ? tr("O pulso usa o Bluetooth do carro.")
+          : tr("A seleção da rede fica com o Android."),
       );
       break;
     }
     case "settings":
       body =
-        label(names[current]) +
-        '<h1>Ajustes</h1><div class="guide"><div class="box"><h2>Diagnóstico</h2><p style="margin:1vw 0">' +
-        esc(S.active ? S.status : "Pausado") +
-        '</p><p class="small">Nesta sessão · ' +
+        label(modeNames()[current]) +
+        ("<h1>" +
+          tr("Ajustes") +
+          "</h1>" +
+          '<div class="guide">' +
+          '<div class="box">' +
+          "<h2>" +
+          tr("Diagnóstico") +
+          "</h2>" +
+          '<p style="margin:1vw 0">') +
+        esc(S.active ? tr(S.status) : tr("Pausado")) +
+        ("</p>" + '<p class="small">' + tr("Nesta sessão · ")) +
         S.ok +
-        " respostas · " +
+        tr(" respostas · ") +
         S.fail +
-        " falhas · " +
+        tr(" falhas · ") +
         S.drops +
-        ' quedas</p><p class="small" style="margin-top:1vw">' +
+        (tr(" quedas") + "</p>" + '<p class="small" style="margin-top:1vw">') +
         esc(S.report) +
-        "</p></div><div>" +
-        button("change", "Trocar modo ou rede", "wifi") +
+        ("</p>" + "</div>" + "<div>") +
+        button("change", tr("Trocar modo ou rede"), "wifi") +
         "<br>" +
-        button("help", "Tutorial dos Atalhos", "book") +
+        button("help", tr("Tutorial dos Atalhos"), "book") +
         "<br>" +
-        button("report", "Copiar diagnóstico", "info") +
-        "</div></div>";
-      left = button("home", "Painel", "back", "ghost");
-      right = button("forget", "Esquecer configuração", "reload", "ghost");
+        button("report", tr("Copiar diagnóstico"), "info") +
+        ("</div>" + "</div>");
+      left = langs();
+      right = button("forget", tr("Esquecer configuração"), "reload", "ghost");
       break;
     case "forget":
       body =
-        label("Privacidade") +
-        '<h1>Esquecer configuração?</h1><p style="margin-top:1.5vw">O Hotspot Auto vai parar e apagar suas escolhas locais. O pareamento e a rede continuam na central. Autorizações de dispositivo associado deste app serão removidas.</p>';
-      left = button("settings", "Cancelar", "back", "ghost");
-      right = primary("reset", "Esquecer e parar");
+        label(tr("Privacidade")) +
+        ("<h1>" +
+          tr("Esquecer configuração?") +
+          "</h1>" +
+          '<p style="margin-top:1.5vw">' +
+          tr(
+            "O Hotspot Auto vai parar e apagar suas escolhas locais. O pareamento e a rede continuam na central. Autorizações de dispositivo associado deste app serão removidas.",
+          ) +
+          "</p>");
+      left = button("settings", tr("Cancelar"), "back", "ghost");
+      right = primary("reset", tr("Esquecer e parar"));
       break;
   }
   const html =
     header +
     "<section>" +
     body +
-    "</section><footer>" +
+    ("</section>" + "<footer>") +
     left +
     note +
     right +
@@ -544,6 +748,12 @@ $.onclick = (e) => {
   const btn = e.target.closest("button");
   if (!btn || btn.disabled) return;
   const k = btn.dataset.do;
+  if (k.startsWith("lang-")) {
+    lang = k.slice(5);
+    act("language", lang);
+    draw();
+    return;
+  }
   if (k.startsWith("select")) {
     pick = S.devices[+k.slice(6)];
     draw();
