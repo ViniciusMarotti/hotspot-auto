@@ -1,12 +1,61 @@
-# Hotspot Auto
+<p align="center">
+  <img src="docs/capa.png" width="100%" alt="Hotspot Auto por Marotti">
+</p>
 
-**por Marotti** · Android para centrais FYT · versão experimental 0.1.0 · MIT
+<h1 align="center">Hotspot Auto</h1>
 
-O Hotspot Auto usa uma conexão Bluetooth curta para iniciar uma automação do app Atalhos do iPhone. A central então usa o Wi-Fi já salvo no Android. Não exige conta no Hotspot Auto.
+<p align="center"><strong>Conecte sua central FYT ao Wi-Fi do iPhone quando ligar o carro.</strong></p>
 
-![Painel com dados de exemplo](docs/06-painel.png)
+<p align="center">
+  <a href="https://github.com/ViniciusMarotti/hotspot-auto/releases/download/v0.1.0/Hotspot-Auto-0.1.0.apk"><b>⬇ Baixar APK 0.1.0</b></a> ·
+  <a href="https://github.com/ViniciusMarotti/hotspot-auto/releases/tag/v0.1.0">Notas da versão</a> ·
+  <a href="#configuração">Configuração</a> ·
+  <a href="#privacidade-e-permissões">Privacidade</a> ·
+  <a href="LICENSE">Licença MIT</a>
+</p>
 
-## Antes de instalar
+O Hotspot Auto usa uma conexão Bluetooth breve para acionar o app Atalhos do iPhone. Depois que o Acesso Pessoal é ativado, o Bluetooth se desconecta. A central pode continuar usando a internet pelo Wi-Fi, com o áudio e o microfone do telefone livres.
+
+![Quatro etapas da conexão automática](docs/conexao.svg)
+
+> [!IMPORTANT]
+> **Pré-lançamento experimental para centrais FYT.** Confira a compatibilidade antes de instalar. A versão pública ainda precisa de validação em hardware. Faça os testes com o veículo estacionado e sem chamadas em curso.
+
+## Conheça o app
+
+| Escolha o iPhone na central | Configure a automação no iPhone |
+| :--- | :--- |
+| ![Seleção de telefone](docs/02-telefone.png) | ![Passo a passo no Atalhos](docs/03-atalhos.png) |
+| **Confirme o Wi-Fi do iPhone** | **Acompanhe a conexão** |
+| ![Seleção do hotspot](docs/04-hotspot.png) | ![Painel de status](docs/06-painel.png) |
+
+<details>
+<summary>Ver boas-vindas, confirmação e diagnóstico</summary>
+
+![Boas-vindas](docs/01-boas-vindas.png)
+![Confirmação](docs/05-confirmacao.png)
+![Ajustes e diagnóstico](docs/07-ajustes.png)
+
+</details>
+
+As imagens usam dados fictícios. Para explorar a interface sem instalar o APK, [baixe o projeto](https://github.com/ViniciusMarotti/hotspot-auto/archive/refs/heads/main.zip), extraia o ZIP e abra `preview/index.html`.
+
+## Instalação
+
+1. Confira os requisitos abaixo e baixe o [APK assinado](https://github.com/ViniciusMarotti/hotspot-auto/releases/download/v0.1.0/Hotspot-Auto-0.1.0.apk) na central ou copie o arquivo por USB.
+2. Abra o APK no gerenciador de arquivos e confirme a instalação. Se precisar autorizar essa fonte, retire a autorização ao terminar.
+3. Com o carro parado, abra **Hotspot Auto** e toque em **Começar configuração**.
+
+<details>
+<summary>Conferir o SHA-256 do APK 0.1.0</summary>
+
+```text
+5c3deba906791a0ff02fd0de24a6c2afcecd3a663564aef00dd1eabee9185955
+```
+
+</details>
+
+## Compatibilidade
 
 - Voltado a centrais FYT com a interface de serviço `com.syu.ms.toolkit`, módulo Bluetooth 2 e protocolo compatível com BLINK 2161. A referência de desenvolvimento foi uma UIS8581A com Android 10. Não presuma compatibilidade com outras placas, versões ou ROMs.
 - Esta versão pública ainda precisa de teste físico. A versão anterior, privada, validou o pulso na central de referência. Este aplicativo usa outro identificador. Pause qualquer monitor anterior para evitar dois controladores simultâneos.
@@ -22,7 +71,7 @@ O Hotspot Auto usa uma conexão Bluetooth curta para iniciar uma automação do 
 5. Abra **Ajustes › Acesso Pessoal** no iPhone e habilite **Permitir Acesso a Outros**. Conecte o Android da central à rede do iPhone. Volte ao Hotspot Auto, autorize a leitura do nome da rede e confira o nome antes de salvar. Se não aparecer, confira a localização do Android.
 6. Confirme em **Ativar monitor**. Teste com o Bluetooth desconectado, mas ainda pareado. Toque em **Testar pulso** e confirme no iPhone que a automação rodou. Confira a conexão à internet no painel.
 
-[Guia de acionadores da Apple](https://support.apple.com/pt-br/guide/shortcuts/apde31e9638b/ios) · [Acesso Pessoal](https://support.apple.com/pt-br/111785) · [Galeria](docs/03-atalhos.png)
+[Guia de acionadores da Apple](https://support.apple.com/pt-br/guide/shortcuts/apde31e9638b/ios) · [Acesso Pessoal](https://support.apple.com/pt-br/111785)
 
 ## Comportamento
 
@@ -39,6 +88,16 @@ A permissão de localização precisa é usada para ler o SSID no Android. Não 
 
 O teste periódico abre uma conexão TCP curta a **1.1.1.1, porta 443**, na rede escolhida. O operador do destino vê o IP de origem e o horário. Nenhum nome de rede, telefone ou conteúdo de aplicativos é enviado pelo teste. Esse tráfego pode consumir dados e energia. Uma resposta confirma o acesso a esse destino, sem garantir acesso a todos os sites.
 
+## Dúvidas frequentes
+
+| O que aconteceu? | O que conferir |
+| --- | --- |
+| A lista de telefones está vazia. | Faça o pareamento no app Bluetooth da central e toque em **Atualizar**. Verifique a compatibilidade do módulo FYT. |
+| O atalho desligou a internet. | Escolha **Ativar Acesso Pessoal**. A ação **Alternar** pode desligar uma conexão existente. |
+| O nome da rede não aparece. | Confira a permissão de localização e se a central está conectada ao Wi-Fi do iPhone. |
+| Quero atender chamadas pela central. | Pause o monitor antes de conectar o Bluetooth. |
+| A internet caiu, mas o Wi-Fi continua conectado. | Confira o sinal de dados móveis. O monitor não repete o pulso por uma falha isolada de internet. |
+
 ## Código e testes
 
 - Para conferir a interface, extraia o ZIP e abra `preview/index.html` no navegador. É uma demonstração local com dados fictícios. Os botões que dependem do Android não abrem os ajustes reais. Os arquivos de demonstração ficam fora do APK.
@@ -46,6 +105,10 @@ O teste periódico abre uma conexão TCP curta a **1.1.1.1, porta 443**, na rede
 - O projeto usa APIs legadas de reconexão Wi-Fi e mira a geração Android 10 das centrais FYT. O alvo 28 é intencional. A distribuição é experimental, fora da Play Store.
 - Para testar a interface, use Node.js 18 ou superior e execute `node tests/ui.cjs`. Não há dependências npm. O teste cobre seleção, permissão, troca de rede, confirmação, pausa, retomada e exclusão.
 - Antes de uma release, valide em hardware o boot frio, a suspensão e retomada, uma queda prolongada, a indisponibilidade do iPhone, chamadas, o segundo telefone e a pausa. Não publique logs brutos ou capturas com dados reais.
+
+## Contribua
+
+Se testar em outra central, [abra uma issue](https://github.com/ViniciusMarotti/hotspot-auto/issues/new) com a plataforma, versão do Android, modelo do módulo Bluetooth e o resultado. Remova nomes pessoais, endereços Bluetooth e nomes de rede antes de enviar imagens ou registros.
 
 ## Licença
 
