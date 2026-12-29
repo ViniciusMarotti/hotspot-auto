@@ -1,13 +1,19 @@
 // Prévia no navegador. Estes dados fictícios não fazem parte do APK.
 function demo(k, v) {
+  if (k === "mode") S.browse = v;
   if (k === "pause") S.active = false;
   if (k === "resume") S.active = true;
   if (k === "reset") {
+    S.configured = false;
     S.saved = "";
     S.active = false;
   }
   if (k === "save") {
-    S.phone = pick.name;
+    S.mode = mode;
+    S.configured = true;
+    S.any = any;
+    S.revision++;
+    S.phone = pick ? pick.name : "";
     S.saved = chosen;
     S.active = true;
   }
@@ -16,6 +22,13 @@ function demo(k, v) {
 }
 if (!window.Native) {
   let demoState = {
+    report:
+      "Hotspot Auto 0.2.0 • Android API 29 • Central de exemplo • FYT: sim • Adaptador Android: sim • Modo: fyt",
+    mode: "fyt",
+    browse: "fyt",
+    adapter: true,
+    btPermission: true,
+    revision: 0,
     devices: [
       { id: "A001", name: "iPhone Azul" },
       { id: "B002", name: "iPhone Prata" },

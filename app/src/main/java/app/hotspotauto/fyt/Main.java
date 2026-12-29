@@ -18,6 +18,37 @@ public final class Main extends Activity {
   SharedPreferences prefs;
   List<String> ids = new ArrayList<>();
   boolean visible = false;
+  String browse = "";
+
+  boolean fytInstalled() {
+    try {
+      getPackageManager().getPackageInfo("com.syu.ms", 0);
+      return true;
+    } catch (Exception e) {
+      return false;
+    }
+  }
+
+  Map<String, String> pairs() {
+    if ("android".equals(browse)) return AndroidLink.devices(this);
+    if ("fyt".equals(browse)) return reader.paired;
+    return Collections.emptyMap();
+  }
+
+  String diagnostics() {
+    return "Hotspot Auto 0.2.0 • Android API "
+        + Build.VERSION.SDK_INT
+        + " • "
+        + Build.MANUFACTURER
+        + " "
+        + Build.MODEL
+        + " • FYT: "
+        + (reader.remote != null ? "sim" : "não detectado")
+        + " • Adaptador Android: "
+        + (AndroidLink.adapter(this) != null ? "sim" : "não detectado")
+        + " • Modo: "
+        + prefs.getString("mode", prefs.contains("device") ? "fyt" : "—");
+  }
 
   static String ssid(Context c) {
     try {
@@ -69,7 +100,7 @@ public final class Main extends Activity {
     super.onResume();
     visible = true;
     reader = new Pulse(this);
-    reader.bind();
+    if (fytInstalled()) reader.bind();
     view.post(refresh);
   }
 
@@ -110,9 +141,18 @@ public final class Main extends Activity {
     try {
       JSONObject o = new JSONObject();
       JSONArray devices = new JSONArray();
-      ids = new ArrayList<>(reader.paired.keySet());
+      Map<String, String> pairs = pairs();
+      ids = new ArrayList<>(pairs.keySet());
+      o.put("revision", prefs.getInt("revision", 0))
+          .put("mode", prefs.getString("mode", "fyt"))
+          .put("browse", browse)
+          .put("any", prefs.getBoolean("any", false))
+          .put("configured", prefs.contains("device"))
+          .put("adapter", AndroidLink.adapter(this) != null)
+          .put("btPermission", AndroidLink.permitted(this))
+          .put("report", diagnostics());
       for (String id : ids)
-        devices.put(new JSONObject().put("id", id.substring(8)).put("name", reader.paired.get(id)));
+        devices.put(new JSONObject().put("id", id.substring(8)).put("name", pairs.get(id)));
       o.put("devices", devices)
           .put("ready", reader.remote != null)
           .put("active", Monitor.on(this))
@@ -152,8 +192,24 @@ public final class Main extends Activity {
             if (!visible || reader == null) return;
             try {
               switch (key) {
+                case "report":
+                  getSystemService(ClipboardManager.class)
+                      .setPrimaryClip(ClipData.newPlainText("Hotspot Auto", diagnostics()));
+                  info("Diagnóstico copiado.");
+                  break;
+                case "mode":
+                  browse = value;
+                  break;
+                case "btPermission":
+                  if (!AndroidLink.permitted(Main.this))
+                    requestPermissions(new String[] {AndroidLink.CONNECT}, 2);
+                  break;
                 case "bt":
                   {
+                    if (!"fyt".equals(browse)) {
+                      startActivity(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS));
+                      break;
+                    }
                     Intent launch = getPackageManager().getLaunchIntentForPackage("com.syu.bt");
                     if (launch == null) throw new ActivityNotFoundException();
                     startActivity(launch);
@@ -169,7 +225,7 @@ public final class Main extends Activity {
                   requestPermissions(new String[] {Manifest.permission.ACCESS_FINE_LOCATION}, 1);
                   break;
                 case "refresh":
-                  reader.refresh();
+                  if ("fyt".equals(browse)) reader.refresh();
                   break;
                 case "save":
                   {
@@ -178,31 +234,42 @@ public final class Main extends Activity {
                       return;
                     }
                     JSONObject data = new JSONObject(value);
-                    String name = ssid(Main.this);
-                    if (name.isEmpty() || !name.equals(data.getString("ssid"))) {
+                    boolean any = data.getBoolean("any");
+                    String name = any ? "" : ssid(Main.this);
+                    if (!name.equals(data.getString("ssid"))) {
                       info("Conecte a central à rede escolhida e tente novamente.");
                       return;
                     }
-                    String id = ids.get(data.getInt("index"));
-                    if (!reader.paired.containsKey(id)
-                        || !id.substring(8).equals(data.getString("id"))
-                        || !reader.paired.get(id).equals(data.getString("phone"))) {
-                      info("Selecione o telefone novamente.");
+                    String id = "", phone = "";
+                    if (!"wifi".equals(browse)) {
+                      Map<String, String> available = pairs();
+                      id = ids.get(data.getInt("index"));
+                      if (!available.containsKey(id)
+                          || !id.substring(8).equals(data.getString("id"))
+                          || !available.get(id).equals(data.getString("phone"))
+                          || ("fyt".equals(browse) && reader.remote == null)) {
+                        info("Selecione o telefone novamente.");
+                        return;
+                      }
+                      phone = available.get(id);
+                    }
+                    if (!browse.equals(data.getString("mode"))
+                        || !Policy.valid(browse, any, name, id)) {
+                      info("Revise a configuração.");
                       return;
                     }
                     prefs
                         .edit()
                         .clear()
+                        .putInt("revision", prefs.getInt("revision", 0) + 1)
+                        .putString("mode", browse)
+                        .putBoolean("any", any)
                         .putString("device", id)
-                        .putString("phone", reader.paired.get(id))
+                        .putString("phone", phone)
                         .putString("ssid", name)
                         .putBoolean("ativo", true)
                         .apply();
-                    if (Monitor.running != null) {
-                      Monitor.running.pulse.cancelStart();
-                      Monitor.running.pulse.target = "";
-                      Monitor.running.pulse.refresh();
-                    }
+                    if (Monitor.running != null) Monitor.running.configure();
                     Monitor.start(Main.this);
                     break;
                   }

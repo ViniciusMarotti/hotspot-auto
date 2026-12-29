@@ -21,6 +21,8 @@ const click = (k) =>
   root.onclick({ target: { closest: () => ({ dataset: { do: k } }) } });
 const update = (o) => world.receive({ ...state, ...o });
 const state = {
+  browse: "fyt",
+  revision: 0,
   active: false,
   ssid: "",
   devices: [],
@@ -34,7 +36,9 @@ function has(s) {
 }
 update();
 has("Começar configuração");
-click("phone");
+click("modes");
+has("Somente Wi-Fi");
+click("use-fyt");
 has("Aguardando o módulo");
 state.ready = true;
 update();
@@ -64,12 +68,15 @@ update();
 click("save");
 assert.equal(calls.at(-1)[0], "save");
 assert.deepEqual(JSON.parse(calls.at(-1)[1]), {
+  mode: "fyt",
+  any: false,
   index: 1,
   phone: "Segundo",
   id: "B002",
   ssid: state.ssid,
 });
 Object.assign(state, {
+  revision: 1,
   saved: state.ssid,
   phone: "Segundo",
   active: true,
@@ -94,4 +101,46 @@ click("forget");
 click("reset");
 update({ active: false, saved: "" });
 has("Começar configuração");
+click("modes");
+click("use-wifi");
+update({ browse: "wifi", devices: [], ssid: "", permission: false });
+click("any");
+has("Sem Bluetooth");
+has("Qualquer Wi-Fi");
+click("save");
+assert.deepEqual(JSON.parse(calls.at(-1)[1]), {
+  mode: "wifi",
+  any: true,
+  index: -1,
+  phone: "",
+  id: "",
+  ssid: "",
+});
+update({
+  configured: true,
+  revision: 2,
+  mode: "wifi",
+  saved: "",
+  ssid: "",
+  any: true,
+});
+has("Testar Wi-Fi");
+has("Qualquer Wi-Fi");
+click("settings");
+click("change");
+update({ adapter: true, ready: false });
+click("use-android");
+update({ browse: "android", btPermission: false });
+has("Permitir Bluetooth");
+update({ browse: "android", btPermission: true });
+click("select0");
+click("guide");
+click("wifi");
+click("review");
+has("Áudio e chamadas");
+click("save");
+assert.equal(JSON.parse(calls.at(-1)[1]).mode, "android");
+update({ mode: "android", revision: 3 });
+has("Testar Wi-Fi");
+assert.ok(!root.innerHTML.includes("Testar pulso"));
 console.log("UI OK");

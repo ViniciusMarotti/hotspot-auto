@@ -5,15 +5,11 @@ import android.os.*;
 import android.util.Log;
 import java.util.*;
 
-class Pulse implements ServiceConnection {
-  final Context m;
+class Pulse extends Driver implements ServiceConnection {
+
   final boolean preview;
   boolean closed;
   final Map<String, String> paired = new LinkedHashMap<>();
-
-  String selected() {
-    return Monitor.prefs(m).getString("device", "");
-  }
 
   void refresh() {
     if (remote != null)
@@ -49,7 +45,7 @@ class Pulse implements ServiceConnection {
   }
 
   Pulse(Context c) {
-    m = c;
+    super(c);
     preview = c instanceof Main;
   }
 
@@ -119,6 +115,7 @@ class Pulse implements ServiceConnection {
   }
 
   public void onServiceConnected(ComponentName name, IBinder t) {
+    if (closed) return;
     Parcel p = Parcel.obtain(), r = Parcel.obtain();
     try {
       if (!"com.syu.ipc.IRemoteToolkit".equals(t.getInterfaceDescriptor())) {
@@ -139,6 +136,7 @@ class Pulse implements ServiceConnection {
       for (int id : new int[] {9, 6, 34, 5}) sub(id, true);
       cmd(5, new int[] {0}, null);
     } catch (Exception e) {
+      remote = null;
       log("FYT indisponível");
     } finally {
       p.recycle();
@@ -168,7 +166,7 @@ class Pulse implements ServiceConnection {
   }
 
   // A pulse can also start when the FYT firmware connects the selected phone on its own.
-  boolean busy = false;
+
   long since, linked;
   int cuts;
 
@@ -193,11 +191,6 @@ class Pulse implements ServiceConnection {
     return state >= 3 || mode == 2 || mode == 3 || mode == 1;
   }
 
-  void note(String s) {
-    Monitor.prefs(m).edit().putString("pulse", s).apply();
-  }
-
-  boolean startedThisBoot = false;
   long lastStart = -100000L, deadline;
   final Runnable starter = this::startWhenReady;
 
@@ -227,7 +220,7 @@ class Pulse implements ServiceConnection {
   }
 
   void startWhenReady() {
-    if (!Monitor.on(m) || busy) return;
+    if (closed || !Monitor.on(m) || busy) return;
     if (SystemClock.elapsedRealtime() >= deadline) {
       note("Partida • FYT ou iPhone indisponível");
       return;
@@ -259,7 +252,8 @@ class Pulse implements ServiceConnection {
   }
 
   void begin(boolean test) {
-    if (preview
+    if (closed
+        || preview
         || !Monitor.on(m)
         || !m.getSystemService(PowerManager.class).isInteractive()
         || busy) return;

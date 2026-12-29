@@ -10,7 +10,38 @@ import java.net.*;
 import java.util.concurrent.*;
 
 public class Monitor extends Service {
-  Pulse pulse;
+  volatile Driver pulse;
+
+  void configure() {
+    watch(this, on(this));
+    if (pulse != null) pulse.close();
+    pulse = Driver.create(this);
+    pulse.bind();
+    pool.execute(
+        () -> {
+          prior = false;
+          lost = -1;
+          attempts = missing = tries = ok = fail = drops = 0;
+          check();
+        });
+  }
+
+  void testWifi() {
+    pool.execute(
+        () -> {
+          tries = 0;
+          check();
+        });
+  }
+
+  void check() {
+    try {
+      tick();
+    } catch (Exception e) {
+      show(e.getClass().getSimpleName());
+    }
+  }
+
   static Monitor running;
 
   static SharedPreferences prefs(Context c) {
@@ -112,7 +143,7 @@ public class Monitor extends Service {
         1,
         new Notification.Builder(this, "wifi")
             .setSmallIcon(android.R.drawable.stat_notify_sync_noanim)
-            .setContentTitle("Conexão iPhone")
+            .setContentTitle("Hotspot Auto")
             .setContentText("Toque para consultar ou pausar")
             .setContentIntent(
                 PendingIntent.getActivity(
@@ -125,10 +156,9 @@ public class Monitor extends Service {
     f.addAction("local.action.accon");
     f.addAction("local.action.accoff");
     running = this;
-    pulse = new Pulse(this);
     registerReceiver(wake, f);
-    pulse.bind();
     prefs(this).edit().remove("updated").remove("status").apply();
+    configure();
     int b = boot();
     int prev = prefs(this).getInt("boot", b);
     off = prefs(this).getBoolean("off", false);
@@ -138,19 +168,8 @@ public class Monitor extends Service {
       prefs(this).edit().putBoolean("off", false).apply();
       ignition("retomada");
     }
-    watch(this, on(this));
     android.util.Log.i("HotspotAuto", "Monitor iniciado");
-    pool.scheduleWithFixedDelay(
-        () -> {
-          try {
-            tick();
-          } catch (Exception e) {
-            show(e.getClass().getSimpleName());
-          }
-        },
-        0,
-        30,
-        TimeUnit.SECONDS);
+    pool.scheduleWithFixedDelay(this::check, 30, 30, TimeUnit.SECONDS);
   }
 
   public int onStartCommand(Intent i, int flags, int id) {
@@ -158,7 +177,9 @@ public class Monitor extends Service {
       if (!pulse.busy) stopSelf();
     } else if (i != null && Intent.ACTION_BOOT_COMPLETED.equals(i.getAction())) {
       if (!pulse.startedThisBoot) ignition("boot");
-    } else if (i != null && "teste".equals(i.getAction())) pulse.request(true);
+    } else if (i != null && "teste".equals(i.getAction())) {
+      pulse.request(true);
+    }
     return START_STICKY;
   }
 
@@ -179,10 +200,6 @@ public class Monitor extends Service {
         .putInt("fail", fail)
         .putInt("drops", drops)
         .apply();
-  }
-
-  static boolean due(long elapsed, int count, boolean network) {
-    return !network && count < 2 && elapsed >= 90000L + 300000L * count;
   }
 
   void recover() {
@@ -230,16 +247,30 @@ public class Monitor extends Service {
       LinkProperties lp = cm.getLinkProperties(n);
       if (lp == null) continue;
       for (RouteInfo r : lp.getRoutes())
-        if (r.isDefaultRoute() && r.getGateway() instanceof Inet4Address) {
+        if (r.isDefaultRoute() && r.getGateway() != null) {
           lost = -1;
           attempts = missing = tries = 0;
-          prior = prefs(this).getString("ssid", "").equals(Main.ssid(this));
+          prior =
+              Policy.accepts(
+                  prefs(this).getBoolean("any", false),
+                  prefs(this).getString("ssid", ""),
+                  Main.ssid(this));
           if (!prior) {
             show(Main.ssid(this).isEmpty() ? "Rede não identificada" : "Outra rede conectada");
             return;
           }
           try (Socket s = n.getSocketFactory().createSocket()) {
-            s.connect(new InetSocketAddress("1.1.1.1", 443), 3000);
+            s.connect(
+                new InetSocketAddress(
+                    lp.getRoutes().stream()
+                            .anyMatch(
+                                route ->
+                                    route.isDefaultRoute()
+                                        && route.getGateway() instanceof Inet4Address)
+                        ? "1.1.1.1"
+                        : "2606:4700:4700::1111",
+                    443),
+                3000);
             ok++;
             show("Wi-Fi conectado • internet respondeu");
           } catch (java.io.IOException e) {
@@ -252,12 +283,13 @@ public class Monitor extends Service {
     long now = SystemClock.elapsedRealtime();
     if (lost < 0) lost = now;
     if (missing++ == 0 && prior) drops++;
-    if (due(now - lost, attempts, hasNetwork())) {
+    Driver current = pulse;
+    if (Policy.due(prefs(this).getString("mode", "fyt"), now - lost, attempts, hasNetwork())) {
       attempts++;
-      pulse.request(false);
+      current.request(false);
     }
-    if (tries < 4
-        && missing % 2 == 1
+    if (!hasNetwork()
+        && (tries < 4 ? missing % 2 == 1 : missing % 10 == 0)
         && wm.getConnectionInfo().getSupplicantState() == SupplicantState.DISCONNECTED) {
       tries++;
       show(wm.reconnect() ? "Reconexão solicitada" : "Reconexão indisponível");
