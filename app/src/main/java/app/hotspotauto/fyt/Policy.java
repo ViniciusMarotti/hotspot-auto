@@ -6,8 +6,20 @@ final class Policy {
     return value == null ? "fyt" : value;
   }
 
+  static boolean release(boolean connected, long elapsed, boolean expired) {
+    return connected ? elapsed >= 5000 : expired;
+  }
+
+  static boolean single(int count, boolean selected) {
+    return count == 1 && selected;
+  }
+
+  static boolean pulse(String mode) {
+    return "fyt".equals(mode) || "native".equals(mode) || "radio".equals(mode);
+  }
+
   static boolean due(String mode, long elapsed, int count, boolean network) {
-    return "fyt".equals(mode) && !network && count < 2 && elapsed >= 90000L + 300000L * count;
+    return pulse(mode) && !network && count < 2 && elapsed >= 90000L + 300000L * count;
   }
 
   static boolean accepts(boolean any, String saved, String current) {
@@ -15,7 +27,7 @@ final class Policy {
   }
 
   static boolean valid(String mode, boolean any, String ssid, String device) {
-    if (!("wifi".equals(mode) || "android".equals(mode) || "fyt".equals(mode))) return false;
+    if (!("wifi".equals(mode) || "android".equals(mode) || pulse(mode))) return false;
     if (any != ssid.isEmpty()) return false;
     return "wifi".equals(mode) ? device.isEmpty() : device.matches("[A-F0-9]{12}");
   }

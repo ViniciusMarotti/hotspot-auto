@@ -143,4 +143,40 @@ assert.equal(JSON.parse(calls.at(-1)[1]).mode, "android");
 update({ mode: "android", revision: 3 });
 has("Testar Wi-Fi");
 assert.ok(!root.innerHTML.includes("Testar pulso"));
+click("settings");
+click("change");
+update({ adapter: true, direct: false, ready: false });
+has("Ver riscos");
+click("use-radio");
+has("Autorizo ligar e desligar");
+click("consentYes");
+update({ browse: "radio", btPermission: true });
+has("só um iPhone");
+const one = [state.devices[0]];
+update({ browse: "radio", btPermission: true, devices: one });
+click("select0");
+click("guide");
+click("wifi");
+click("review");
+has("inteiro da central");
+click("save");
+assert.equal(JSON.parse(calls.at(-1)[1]).consent, true);
+update({ revision: 4, mode: "radio" });
+has("Testar pulso");
+click("settings");
+click("change");
+update({ ready: false, direct: true, adapter: true });
+has("Usar pulso");
+click("use-native");
+update({ browse: "native", btPermission: true });
+click("select0");
+has("Autorizar no Android");
+click("associate");
+assert.equal(calls.at(-1)[0], "associate");
+update({
+  browse: "native",
+  devices: [{ ...one[0], allowed: true }],
+  btPermission: true,
+});
+has("Continuar");
 console.log("UI OK");

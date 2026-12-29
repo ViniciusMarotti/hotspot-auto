@@ -16,6 +16,8 @@ abstract class Driver {
   static Driver create(Monitor m) {
     String mode = Policy.mode(Monitor.prefs(m).getString("mode", null));
     if ("fyt".equals(mode)) return new Pulse(m);
+    if ("native".equals(mode) || "radio".equals(mode))
+      return new StandardPulse(m, "radio".equals(mode));
     if ("android".equals(mode)) return new AndroidLink(m);
     return new WifiOnly(m);
   }
@@ -50,7 +52,7 @@ final class WifiOnly extends Driver {
   }
 }
 
-final class AndroidLink extends Driver {
+class AndroidLink extends Driver {
   static final String CONNECT = "android.permission.BLUETOOTH_CONNECT";
 
   static boolean permitted(Context c) {
@@ -93,19 +95,29 @@ final class AndroidLink extends Driver {
   final BroadcastReceiver receiver =
       new BroadcastReceiver() {
         public void onReceive(Context c, Intent i) {
-          if (!Monitor.on(m) || !permitted(m)) return;
+          if ((!busy && !Monitor.on(m)) || !permitted(m)) return;
           try {
             BluetoothDevice d = i.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE);
-            if (d == null || !selected().equals(id(d))) return;
-            if (BluetoothDevice.ACTION_ACL_CONNECTED.equals(i.getAction())) {
-              note("Bluetooth conectado • verificando Wi-Fi");
-              ((Monitor) m).recover();
-            } else note("Bluetooth desconectado • aguardando a central");
+            if (d == null) return;
+            if (!selected().equals(id(d))) {
+              other(i.getAction());
+              return;
+            }
+            link(BluetoothDevice.ACTION_ACL_CONNECTED.equals(i.getAction()));
           } catch (RuntimeException e) {
             note("Verifique a permissão Bluetooth");
           }
         }
       };
+
+  void other(String action) {}
+
+  void link(boolean connected) {
+    if (connected) {
+      note("Bluetooth conectado • verificando Wi-Fi");
+      ((Monitor) m).recover();
+    } else note("Bluetooth desconectado • aguardando a central");
+  }
 
   void bind() {
     if (!permitted(m)) {

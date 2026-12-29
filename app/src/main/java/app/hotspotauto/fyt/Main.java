@@ -29,21 +29,32 @@ public final class Main extends Activity {
     }
   }
 
+  boolean disabled() {
+    try {
+      return !getPackageManager().getApplicationInfo("com.syu.ms", 0).enabled;
+    } catch (Exception e) {
+      return false;
+    }
+  }
+
   Map<String, String> pairs() {
-    if ("android".equals(browse)) return AndroidLink.devices(this);
+    if ("android".equals(browse) || "radio".equals(browse) || "native".equals(browse))
+      return AndroidLink.devices(this);
     if ("fyt".equals(browse)) return reader.paired;
     return Collections.emptyMap();
   }
 
   String diagnostics() {
-    return "Hotspot Auto 0.2.0 • Android API "
+    return "Hotspot Auto 0.3.0 • Android API "
         + Build.VERSION.SDK_INT
         + " • "
         + Build.MANUFACTURER
         + " "
         + Build.MODEL
         + " • FYT: "
-        + (reader.remote != null ? "sim" : "não detectado")
+        + (reader.remote != null
+            ? "ativo"
+            : disabled() ? "desativado" : fytInstalled() ? "sem resposta" : "não encontrado")
         + " • Adaptador Android: "
         + (AndroidLink.adapter(this) != null ? "sim" : "não detectado")
         + " • Modo: "
@@ -100,7 +111,7 @@ public final class Main extends Activity {
     super.onResume();
     visible = true;
     reader = new Pulse(this);
-    if (fytInstalled()) reader.bind();
+    if (fytInstalled() && !disabled()) reader.bind();
     view.post(refresh);
   }
 
@@ -151,8 +162,15 @@ public final class Main extends Activity {
           .put("adapter", AndroidLink.adapter(this) != null)
           .put("btPermission", AndroidLink.permitted(this))
           .put("report", diagnostics());
+      o.put("direct", Association.supported(this)).put("disabledFyt", disabled());
+      Set<String> allowed =
+          "native".equals(browse) ? Association.allowed(this) : Collections.emptySet();
       for (String id : ids)
-        devices.put(new JSONObject().put("id", id.substring(8)).put("name", pairs.get(id)));
+        devices.put(
+            new JSONObject()
+                .put("allowed", allowed.contains(id))
+                .put("id", id.substring(8))
+                .put("name", pairs.get(id)));
       o.put("devices", devices)
           .put("ready", reader.remote != null)
           .put("active", Monitor.on(this))
@@ -196,6 +214,22 @@ public final class Main extends Activity {
                   getSystemService(ClipboardManager.class)
                       .setPrimaryClip(ClipData.newPlainText("Hotspot Auto", diagnostics()));
                   info("Diagnóstico copiado.");
+                  break;
+                case "fytSettings":
+                  if (disabled())
+                    startActivity(
+                        new Intent(
+                            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            android.net.Uri.parse("package:com.syu.ms")));
+                  break;
+                case "associate":
+                  if ("native".equals(browse)) {
+                    JSONObject choice = new JSONObject(value);
+                    String wanted = ids.get(choice.getInt("index"));
+                    if (wanted.substring(8).equals(choice.getString("id"))
+                        && choice.getString("name").equals(pairs().get(wanted)))
+                      Association.ask(Main.this, wanted);
+                  }
                   break;
                 case "mode":
                   browse = value;
@@ -251,6 +285,16 @@ public final class Main extends Activity {
                         info("Selecione o telefone novamente.");
                         return;
                       }
+                      if ("radio".equals(browse)
+                          && (!StandardPulse.single(Main.this, id)
+                              || !data.optBoolean("consent", false))) {
+                        info("Autorize o uso do rádio com apenas um iPhone pareado.");
+                        return;
+                      }
+                      if ("native".equals(browse) && !Association.allowed(Main.this).contains(id)) {
+                        info("Autorize o iPhone no Android.");
+                        return;
+                      }
                       phone = available.get(id);
                     }
                     if (!browse.equals(data.getString("mode"))
@@ -262,6 +306,7 @@ public final class Main extends Activity {
                         .edit()
                         .clear()
                         .putInt("revision", prefs.getInt("revision", 0) + 1)
+                        .putBoolean("radioConsent", "radio".equals(browse))
                         .putString("mode", browse)
                         .putBoolean("any", any)
                         .putString("device", id)
@@ -290,6 +335,7 @@ public final class Main extends Activity {
                     return;
                   }
                   pause();
+                  Association.forget(Main.this);
                   prefs.edit().clear().apply();
                   break;
               }

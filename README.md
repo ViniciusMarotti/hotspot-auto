@@ -7,25 +7,37 @@
 <p align="center"><strong>Monitore o Wi-Fi do celular na central Android e descubra quais automações ela suporta.</strong></p>
 
 <p align="center">
-  <a href="https://github.com/ViniciusMarotti/hotspot-auto/releases/download/v0.2.0/Hotspot-Auto-0.2.0.apk"><b>⬇ Baixar APK 0.2.0</b></a> ·
-  <a href="https://github.com/ViniciusMarotti/hotspot-auto/releases/tag/v0.2.0">Notas da versão</a> ·
+  <a href="https://github.com/ViniciusMarotti/hotspot-auto/releases/download/v0.3.0/Hotspot-Auto-0.3.0.apk"><b>⬇ Baixar APK 0.3.0</b></a> ·
+  <a href="https://github.com/ViniciusMarotti/hotspot-auto/releases/tag/v0.3.0">Notas da versão</a> ·
   <a href="#configuração">Configuração</a> ·
   <a href="#privacidade-e-permissões">Privacidade</a> ·
   <a href="LICENSE">Licença MIT</a>
 </p>
 
-O Hotspot Auto funciona em três modos. Comece pelo Wi-Fi e escolha se quer integrar o Bluetooth da central ao Acesso Pessoal do iPhone. A configuração fica no aparelho.
+Escolha pelo que você faz no carro. O Hotspot Auto verifica o que a central oferece. Você não precisa saber o nome da ROM.
 
-![Seleção de modo](docs/08-modos.png)
+![Escolha pelo uso](docs/08-modos.png)
 
-| Modo | Quando usar | O que acontece |
+| Se você quer… | Escolha | O que acontece |
 | --- | --- | --- |
-| **Somente Wi-Fi** | Hotspot de Android ou iPhone, inclusive em centrais com Bluetooth proprietário | Monitora a rede e pede ao Android para reconectar. Ative o hotspot no celular ou use uma automação própria. |
-| **Bluetooth Android** | A central conecta o iPhone sozinha e o Android mostra o pareamento | A conexão dispara a automação no iPhone. Ao reconhecer o telefone, o app solicita reconexão Wi-Fi se necessário. O Bluetooth permanece conectado e pode assumir áudio e chamadas. |
-| **Pulso FYT** | Módulo FYT compatível | Tenta conectar o iPhone na partida, na retomada e após uma queda prolongada. Solicita a desconexão cerca de quatro segundos depois de reconhecer o iPhone. |
+| Ativar a internet e deixar o áudio no iPhone | **Áudio no iPhone** | O pulso tenta conectar o iPhone por alguns segundos para disparar o Atalhos e depois desconectar. |
+| Usar o viva-voz ou ouvir música pelo Bluetooth da central | **Áudio no carro** | A central conecta o iPhone como de costume. O app reconhece a conexão e pede o Wi-Fi. O Bluetooth fica ligado. |
+| Usar um celular Android ou um hotspot que já está ligado | **Somente Wi-Fi** | O app monitora a rede e pede reconexão ao Android. Não controla o Bluetooth. |
+
+### Preciso instalar uma ROM?
+
+Não é preciso instalar a MD Edition. Em **Áudio no iPhone**, o app prioriza o primeiro recurso detectado nesta ordem:
+
+1. **Serviço FYT de fábrica.** Solicita a conexão e a desconexão do iPhone após cerca de 4 s. Se o serviço estiver desativado, toque em **Ver serviço desativado** e confira os ajustes do Android. O Centro FYT é um app diferente. Se o serviço estiver ausente, consulte o fabricante antes de instalar componentes de sistema.
+2. **Controle individual pelo Android (API 37+).** Selecione o iPhone pareado e toque em **Autorizar no Android**. Confirme a associação solicitada pelo sistema. Se necessário, deixe Ajustes › Bluetooth aberto no iPhone. O app tenta [conectar e desconectar o aparelho](https://developer.android.com/reference/android/bluetooth/BluetoothDevice#connect()) com 5 s de conexão. Requer suporte ao Companion Device Manager.
+3. **Pulso experimental pelo rádio.** Só use se **o iPhone for o único aparelho pareado** e a central reconectar sozinha ao ligar o Bluetooth. O Android precisa permitir [ligar e desligar o adaptador](https://developer.android.com/reference/android/bluetooth/BluetoothAdapter#disable()). É preciso autorizar explicitamente. A central pode desligar e religar o rádio, aguardar a conexão e desligá-lo novamente após 5 s conectado ou se o telefone não responder. **O Bluetooth da central fica desligado**. Isso pode afetar todos os acessórios. Para voltar ao uso normal, pause o monitor e ligue o Bluetooth pelos ajustes.
+
+![Autorização do pulso experimental](docs/09-autorizacao.png)
+
+Se não aparecer nenhuma opção de pulso, o app não encontrou um controle compatível. Se a central tiver um módulo Bluetooth separado, o Android pode não enxergar os aparelhos do app de fábrica. **Somente Wi-Fi** continua disponível. A escolha de áudio indica o comportamento desejado. O app não controla diretamente as saídas de áudio do iOS.
 
 > [!IMPORTANT]
-> **Pré-lançamento experimental.** O monitor de Wi-Fi independe da ROM FYT. A detecção de um serviço ou adaptador não garante que todos os comandos funcionem. A 0.2.0 ainda precisa de validação em hardware. Teste com o carro estacionado e sem chamadas em curso.
+> **Pré-lançamento experimental.** O monitor de Wi-Fi independe da ROM FYT. A detecção de um serviço ou adaptador não garante que todos os comandos funcionem. A 0.3.0 ainda precisa de validação em hardware. Teste com o carro estacionado e sem chamadas em curso.
 
 ## Conheça o app
 
@@ -48,15 +60,15 @@ As imagens usam dados fictícios. Para explorar a interface sem instalar o APK, 
 
 ## Instalação
 
-1. Confira os requisitos abaixo e baixe o [APK assinado](https://github.com/ViniciusMarotti/hotspot-auto/releases/download/v0.2.0/Hotspot-Auto-0.2.0.apk) na central ou copie o arquivo por USB.
+1. Confira os requisitos abaixo e baixe o [APK assinado](https://github.com/ViniciusMarotti/hotspot-auto/releases/download/v0.3.0/Hotspot-Auto-0.3.0.apk) na central ou copie o arquivo por USB.
 2. Abra o APK no gerenciador de arquivos e confirme a instalação. Se precisar autorizar essa fonte, retire a autorização ao terminar.
 3. Com o carro parado, abra **Hotspot Auto** e toque em **Começar configuração**.
 
 <details>
-<summary>Conferir o SHA-256 do APK 0.2.0</summary>
+<summary>Conferir o SHA-256 do APK 0.3.0</summary>
 
 ```text
-a9bbdaedecd3eed9460c2e8879fc06f1b3be21512490fd436dfca5f316f1127f
+7b4f424c43442008223ec492897b16cf530cf921176d69bf6694ab2af42ff105
 ```
 
 </details>
@@ -65,8 +77,8 @@ a9bbdaedecd3eed9460c2e8879fc06f1b3be21512490fd436dfca5f316f1127f
 
 - Android 9 ou superior, Wi-Fi, WebView atualizado e permissão para instalar APKs. O Android escolhe a rede salva e pode recusar a reconexão. Se a ROM restringir o serviço, confira a inicialização automática e as permissões de segundo plano.
 - O modo Android usa a lista de pareados e eventos de conexão do sistema. Se a central não expuser o telefone, selecione **Somente Wi-Fi**. Esse modo também serve para quem prefere não mexer no áudio.
-- O pulso requer `com.syu.ms.toolkit`, módulo Bluetooth 2 e protocolo compatível com BLINK 2161. Uma versão privada foi testada em uma FYT UIS8581A com Android 10. Pause outros monitores para evitar conflitos.
-- A atualização da [0.1.0](https://github.com/ViniciusMarotti/hotspot-auto/releases/tag/v0.1.0) conserva o identificador `app.hotspotauto.fyt`, a assinatura e o perfil FYT. Em **Ajustes › Trocar modo ou rede**, você pode mudar de integração.
+- O pulso específico da FYT requer `com.syu.ms.toolkit`, módulo Bluetooth 2 e protocolo compatível com BLINK 2161. Uma versão privada foi testada em uma FYT UIS8581A com Android 10. Pause outros monitores para evitar conflitos.
+- A atualização das versões 0.1.0 e 0.2.0 mantém o identificador `app.hotspotauto.fyt`, a assinatura e o perfil salvo. Em **Ajustes › Trocar modo ou rede**, você pode mudar de integração. O controle do rádio inteiro nunca é ativado pela atualização.
 - Faça a instalação e os testes com o carro estacionado, sem ligação em curso. A conexão pode transferir áudio e microfone temporariamente. O app tenta esperar o fim de chamadas identificadas pela central. Ele não sabe se o iPhone já está em uma ligação antes de conectar.
 - Use um nome de Wi-Fi exclusivo. O app compara o nome da rede, que não é uma prova de identidade. Ele não muda a prioridade dos Wi-Fis nem força a troca quando a central já está em outra rede.
 
@@ -81,11 +93,15 @@ Escolha um modo. Em **Somente Wi-Fi**, ligue o hotspot do celular, toque em **Es
 3. Em **Dispositivo**, escolha **a multimídia**. Selecione **For conectado** e **Executar Imediatamente**. Avance para o editor de ações. Se necessário, crie uma automação em branco.
 4. Pesquise **Definir Acesso Pessoal**, configure **Ativar Acesso Pessoal** e salve. Evite a opção Alternar, que pode desligar o hotspot quando ele já estiver ligado.
 5. Abra **Ajustes › Acesso Pessoal** no iPhone e habilite **Permitir Acesso a Outros**. Conecte o Android da central à rede do iPhone. Volte ao Hotspot Auto, autorize a leitura do nome da rede e confira o nome antes de salvar. Se não aparecer, confira a localização do Android.
-6. Confirme em **Ativar monitor**. No modo Android, deixe a central conectar o iPhone e toque em **Testar Wi-Fi**. No modo FYT, com o telefone pareado e desconectado, toque em **Testar pulso** e confirme no iPhone que a automação rodou. Confira a conexão à internet no painel.
+6. Confirme em **Ativar monitor**. Em **Áudio no carro**, deixe a central conectar o iPhone e toque em **Testar Wi-Fi**. Em **Áudio no iPhone**, com o telefone pareado e desconectado, toque em **Testar pulso** e confirme no iPhone que a automação rodou. Confira a conexão à internet no painel.
 
 [Guia de acionadores da Apple](https://support.apple.com/pt-br/guide/shortcuts/apde31e9638b/ios) · [Acesso Pessoal](https://support.apple.com/pt-br/111785)
 
-## Comportamento do pulso FYT
+## Quando o pulso acontece?
+
+Os três tipos de pulso tentam agir na partida, na retomada e após 90 s sem Wi-Fi, com uma segunda tentativa após mais cinco minutos. Os tempos dependem das notificações da central. No controle pelo Android, a conexão do telefone fora de uma tentativa do app não inicia um desligamento do rádio. Uma chamada identificada pode interromper o pulso. Confira o estado do Bluetooth se isso acontecer.
+
+### Particularidades da FYT
 
 ![Fluxo exclusivo do modo FYT](docs/conexao.svg)
 
@@ -98,7 +114,7 @@ Escolha um modo. Em **Somente Wi-Fi**, ligue o hotspot do celular, toque em **Es
 
 O telefone escolhido é identificado localmente pelo nome e endereço Bluetooth, e a rede pelo SSID. Esses valores e o estado do monitor ficam nas preferências privadas da instalação. O Android pode fazer seus próprios registros. O app não pede senha de Wi-Fi, código de pareamento, conta Apple, agenda, microfone ou câmera. O backup automático está desabilitado.
 
-**Qualquer Wi-Fi** permite testar todas as redes conectadas sem conceder localização. Para filtrar uma rede específica, a permissão de localização precisa é usada para ler o SSID no Android. Não são consultadas coordenadas. O serviço em primeiro plano exibe uma notificação e recebe avisos de inicialização. O modo Android pode solicitar acesso a dispositivos próximos para identificar pareamentos e eventos Bluetooth. O vínculo com a FYT consulta a lista de pareados e o estado da chamada. Não há SDK de anúncios nem de análise.
+**Qualquer Wi-Fi** permite testar todas as redes conectadas sem conceder localização. Para filtrar uma rede específica, a permissão de localização precisa é usada para ler o SSID no Android. Não são consultadas coordenadas. O serviço em primeiro plano exibe uma notificação e recebe avisos de inicialização. As integrações Android podem solicitar acesso a dispositivos próximos para identificar pareamentos e eventos Bluetooth. O vínculo com a FYT consulta a lista de pareados e o estado da chamada. Não há SDK de anúncios nem de análise.
 
 Nos três modos, com a tela ligada, o monitor testa a rede a cada 30 segundos com uma conexão TCP curta a **1.1.1.1** ou **2606:4700:4700::1111** em redes somente IPv6, na porta 443. Se não houver Wi-Fi conectado, pede reconexão ao Android, inicialmente a cada minuto e depois a cada cinco minutos. O operador do destino vê o IP de origem e o horário. Nenhum nome de rede, telefone ou conteúdo de aplicativos é enviado pelo teste. Esse tráfego pode consumir dados e energia. Uma resposta confirma o acesso a esse destino, sem garantir acesso a todos os sites.
 
@@ -109,7 +125,7 @@ Nos três modos, com a tela ligada, o monitor testa a rede a cada 30 segundos co
 | A lista de telefones está vazia. | Faça o pareamento no app Bluetooth da central e toque em **Atualizar**. Se necessário, use Somente Wi-Fi. |
 | O atalho desligou a internet. | Escolha **Ativar Acesso Pessoal**. A ação **Alternar** pode desligar uma conexão existente. |
 | O nome da rede não aparece. | Confira a permissão de localização e se a central está conectada ao Wi-Fi do iPhone. |
-| Quero atender chamadas pela central. | No modo FYT, pause o monitor antes de conectar o Bluetooth. |
+| Quero atender chamadas pela central. | Escolha Áudio no carro ou pause o monitor e ative o Bluetooth. |
 | A internet caiu, mas o Wi-Fi continua conectado. | Confira o sinal de dados móveis. O monitor não repete o pulso por uma falha isolada de internet. |
 
 ## Código e testes
@@ -129,7 +145,7 @@ java -ea -cp build/tests app.hotspotauto.fyt.PolicyTest
 
 ## Contribua
 
-Para integrar um fabricante, veja a classe `Driver`, as implementações `AndroidLink`, `WifiOnly` e `Pulse`, a seleção em `Main` e as regras em `Policy`. Mantenha a opção de Wi-Fi independente do módulo Bluetooth.
+Para integrar um fabricante, veja a classe `Driver`, `StandardPulse` e as implementações `AndroidLink`, `WifiOnly` e `Pulse`, a seleção em `Main` e as regras em `Policy`. Mantenha a opção de Wi-Fi independente do módulo Bluetooth.
 
 Em **Ajustes › Copiar diagnóstico**, o app copia fabricante, modelo, versão da API, modo e interfaces detectadas. Confira o texto antes de compartilhar. O app não envia esse relatório automaticamente. Se testar em outra central, [abra uma issue](https://github.com/ViniciusMarotti/hotspot-auto/issues/new) com a plataforma, versão do Android, modelo do módulo Bluetooth e o resultado. Remova nomes pessoais, endereços Bluetooth e nomes de rede antes de enviar imagens ou registros.
 

@@ -25,6 +25,21 @@ public final class PolicyTest {
     assert !Policy.due("fyt", 389999, 1, false);
     assert Policy.due("fyt", 390000, 1, false);
     assert !Policy.due("fyt", 999999, 2, false);
+    for (String mode : new String[] {"native", "radio"}) {
+      assert Policy.valid(mode, false, "Rede", "AABBCCDDEEFF");
+      assert Policy.due(mode, 90000, 0, false);
+      assert !Policy.due(mode, 90000, 0, true);
+      assert !Policy.due(mode, 89999, 0, false);
+      assert !Policy.due(mode, 999999, 2, false);
+    }
+    assert !Policy.single(2, true);
+    assert !Policy.single(1, false);
+    assert !Policy.single(0, false);
+    assert Policy.single(1, true);
+    assert !Policy.release(true, 4999, true);
+    assert Policy.release(true, 5000, false);
+    assert !Policy.release(false, 5000, false);
+    assert Policy.release(false, 0, true);
     System.out.println("Policy OK");
   }
 }

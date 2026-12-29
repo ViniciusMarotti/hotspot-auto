@@ -11,6 +11,8 @@
     <uses-feature android:name="android.hardware.bluetooth" android:required="false"/>
     <uses-feature android:name="android.hardware.location" android:required="false"/>
     <uses-feature android:name="android.hardware.location.gps" android:required="false"/>
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN"/>
+    <uses-feature android:name="android.software.companion_device_setup" android:required="false"/>
     <application android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen" android:label="Hotspot Auto" android:icon="@drawable/hotspot" android:allowBackup="false" android:usesCleartextTraffic="false">
         <activity android:name=".Main" android:exported="true" android:launchMode="singleTop">
             <intent-filter>

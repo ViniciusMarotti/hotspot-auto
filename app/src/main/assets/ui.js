@@ -83,11 +83,15 @@ let page = "",
 let mode = "fyt",
   any = false,
   revision = 0;
+let consent = false;
 const names = {
   wifi: "Somente Wi-Fi",
-  android: "Bluetooth Android",
-  fyt: "Pulso FYT",
+  android: "Manter conectado",
+  fyt: "Pulso automático",
+  native: "Pulso automático",
+  radio: "Pulso experimental",
 };
+const pulsing = (m) => ["fyt", "native", "radio"].includes(m);
 const stages = ["welcome", "modes", "phone", "guide", "wifi", "review"];
 const label = (t) => '<div class="eyebrow">' + t + "</div>";
 function receive(s) {
@@ -115,7 +119,7 @@ function draw() {
     mode === "wifi" ? ["welcome", "modes", "wifi", "review"] : stages;
   const step = flow.indexOf(page);
   const current = S.mode || "fyt",
-    pulse = current === "fyt";
+    pulse = pulsing(current);
   const network = any ? "Qualquer Wi-Fi" : chosen;
   const header =
     '<header><div class="brand"><div class="logo">' +
@@ -132,11 +136,13 @@ function draw() {
           .map((i) => '<b class="' + (i <= step ? "done" : "") + '"></b>')
           .join("") +
         "</div>"
-      : page === "home"
-        ? button("settings", "Ajustes", "menu", "ghost")
-        : page === "welcome"
-          ? '<div class="sub">Android 9+</div>'
-          : button("home", "Painel", "back", "ghost")) +
+      : page === "consent"
+        ? button("modes", "Voltar", "back", "ghost")
+        : page === "home"
+          ? button("settings", "Ajustes", "menu", "ghost")
+          : page === "welcome"
+            ? '<div class="sub">Android 9+</div>'
+            : button("home", "Painel", "back", "ghost")) +
     "</header>";
   let body = "",
     left = button("back", "Voltar", "back", "ghost"),
@@ -162,41 +168,70 @@ function draw() {
           "<span>" +
             sym(ico, available) +
             "<strong>" +
-            names[id] +
+            {
+              fyt: "Áudio no iPhone",
+              native: "Áudio no iPhone",
+              radio: "Áudio no iPhone",
+              android: "Áudio no carro",
+              wifi: "Somente Wi-Fi",
+            }[id] +
             "</strong><small>" +
             desc +
             "</small><b>" +
-            (available ? "Selecionar →" : "Não detectado") +
+            (id === "radio"
+              ? "Ver riscos →"
+              : pulsing(id)
+                ? "Usar pulso →"
+                : "Selecionar →") +
             "</b></span>",
           "",
           "choice",
           !available,
         );
+      const auto = S.ready ? "fyt" : S.direct ? "native" : "radio";
       body =
-        label("Compatibilidade") +
-        '<h1>Como quer conectar?</h1><div class="choices">' +
+        label("Escolha pelo uso") +
+        '<h1>Como você usa o celular?</h1><div class="choices">' +
+        (S.ready || S.adapter
+          ? card(
+              auto,
+              "pulse",
+              true,
+              "Quero ativar o hotspot pelo atalho e deixar o áudio e as chamadas no iPhone.",
+            )
+          : "") +
+        (S.adapter
+          ? card(
+              "android",
+              "bt",
+              true,
+              "Uso o viva-voz do carro. A central já conecta meu iPhone ao ligar.",
+            )
+          : "") +
         card(
           "wifi",
           "wifi",
           true,
-          "Monitora a rede e pede reconexão. Você ativa o hotspot no celular.",
-        ) +
-        card(
-          "android",
-          "bt",
-          S.adapter,
-          "Reage à conexão do iPhone pela central. O Bluetooth fica conectado.",
-        ) +
-        card(
-          "fyt",
-          "pulse",
-          S.ready,
-          "Conecta o iPhone por alguns segundos e pede a desconexão.",
+          "Uso Android ou já ligo o hotspot. Só quero que a central tente voltar ao Wi-Fi.",
         ) +
         "</div>";
-      right = hint(
-        "Escolha Somente Wi-Fi se a central usar Bluetooth próprio.",
-      );
+      right = S.disabledFyt
+        ? button("fytSettings", "Ver serviço desativado", "info")
+        : hint(
+            S.ready || S.direct
+              ? "O pulso conecta por alguns segundos e depois desconecta."
+              : S.adapter
+                ? "O pulso experimental desliga todo o Bluetooth da central."
+                : "Bluetooth não detectado. O Wi-Fi funciona sem ele.",
+          );
+      break;
+    }
+    case "consent": {
+      body =
+        label("Pulso experimental") +
+        '<h1>Desligar o Bluetooth do carro?</h1><p style="margin:1.5vw 0">Ao ligar a central, ao acordar ou após 90 s sem Wi-Fi, o app pode desligar e religar o Bluetooth para o iPhone reconectar sozinho. Depois de 5 segundos conectado, desliga o Bluetooth da central e deixa desligado.</p><div class="box">Use só com um iPhone pareado e sem outros acessórios Bluetooth. O pulso pode interromper áudio e chamadas. Se a central não reconectar sozinha, o atalho não vai disparar.</div>';
+      left = button("modes", "Cancelar", "back");
+      right = primary("consentYes", "Autorizo ligar e desligar");
       break;
     }
     case "phone":
@@ -208,7 +243,7 @@ function draw() {
         '</div><div><div class="row spread"><h2>Pareados</h2>' +
         button("refresh", "Atualizar", "reload", "ghost") +
         '</div><div class="list">' +
-        (mode === "android" && !S.btPermission
+        (mode !== "fyt" && !S.btPermission
           ? button("btPermission", "Permitir Bluetooth", "bt")
           : S.devices
               .map(
@@ -229,16 +264,20 @@ function draw() {
               )
               .join("") ||
             '<div class="box"><p>' +
-              (S.ready || mode === "android"
+              (S.ready || mode !== "fyt"
                 ? "Nenhum aparelho encontrado. Volte após o pareamento e toque em Atualizar."
                 : "Aguardando o módulo Bluetooth FYT. Se esta mensagem persistir, confira a compatibilidade da central.") +
               "</p></div>") +
         "</div></div></div>";
-      right = primary(
-        "guide",
-        "Continuar",
-        !pick || S.browse !== mode || !S.devices.includes(pick),
-      );
+      const validPick = pick && S.browse === mode && S.devices.includes(pick);
+      const single = mode !== "radio" || S.devices.length === 1;
+      if (!single)
+        note = hint(
+          "Este pulso exige só um iPhone pareado e Bluetooth ligado.",
+        );
+      if (mode === "native" && validPick && !pick.allowed)
+        right = primary("associate", "Autorizar no Android");
+      else right = primary("guide", "Continuar", !validPick || !single);
       break;
     case "guide":
     case "help":
@@ -315,7 +354,11 @@ function draw() {
           ? "O Android escolhe entre as redes salvas. O monitor pede reconexão quando o Wi-Fi cai. O hotspot precisa estar ligado."
           : mode === "android"
             ? "Quando a central conectar o iPhone, o atalho ativa o hotspot. O app pede reconexão Wi-Fi. Áudio e chamadas podem ficar na central."
-            : "Ao ligar ou acordar, a central tenta um pulso de 4 segundos. Se o Wi-Fi cair, tenta de novo após 90 segundos.") +
+            : mode === "radio"
+              ? "Você autorizou o controle do Bluetooth inteiro da central. Após a conexão breve, ele fica desligado. Use Testar pulso com o carro parado."
+              : "Ao ligar ou acordar, a central tenta um pulso de " +
+                (mode === "native" ? 5 : 4) +
+                " segundos. Se o Wi-Fi cair, tenta de novo após 90 segundos.") +
         '</p></div><div class="box">' +
         label("Sua configuração") +
         '<div class="row">' +
@@ -338,7 +381,7 @@ function draw() {
           : "O app testa a internet a cada 30 s na rede indicada. O destino recebe seu IP.") +
         "</p></div></div>";
       note = hint(
-        mode === "fyt"
+        pulsing(mode)
           ? "O áudio pode mudar durante o pulso."
           : any
             ? "O teste roda em toda rede Wi-Fi conectada."
@@ -348,6 +391,8 @@ function draw() {
         "save",
         "Ativar monitor",
         S.browse !== mode ||
+          (mode === "radio" && (!consent || S.devices.length !== 1)) ||
+          (mode === "native" && (!pick || !pick.allowed)) ||
           (mode !== "wifi" && (!pick || !S.devices.includes(pick))) ||
           (!any && (!chosen || S.ssid !== chosen)),
       );
@@ -448,7 +493,7 @@ function draw() {
     case "forget":
       body =
         label("Privacidade") +
-        '<h1>Esquecer configuração?</h1><p style="margin-top:1.5vw">O Hotspot Auto vai parar e apagar suas escolhas locais. A rede e o pareamento da central continuam salvos na central.</p>';
+        '<h1>Esquecer configuração?</h1><p style="margin-top:1.5vw">O Hotspot Auto vai parar e apagar suas escolhas locais. O pareamento e a rede continuam na central. Autorizações de dispositivo associado deste app serão removidas.</p>';
       left = button("settings", "Cancelar", "back", "ghost");
       right = primary("reset", "Esquecer e parar");
       break;
@@ -478,7 +523,8 @@ function go(p) {
 }
 function goBack() {
   if (page === "home" || page === "welcome") return false;
-  if (page === "forget" || page === "help") go("settings");
+  if (page === "consent") go("modes");
+  else if (page === "forget" || page === "help") go("settings");
   else if (page === "settings") go("home");
   else if (page === "modes" && setup) go("settings");
   else if (page === "wifi" && mode === "wifi") go("modes");
@@ -502,11 +548,30 @@ $.onclick = (e) => {
     mode = k.slice(4);
     pick = null;
     any = false;
+    consent = false;
     act("mode", mode);
+    if (mode === "radio") {
+      go("consent");
+      return;
+    }
     go(mode === "wifi" ? "wifi" : "phone");
     return;
   }
   switch (k) {
+    case "associate":
+      act(
+        "associate",
+        JSON.stringify({
+          index: S.devices.indexOf(pick),
+          id: pick.id,
+          name: pick.name,
+        }),
+      );
+      break;
+    case "consentYes":
+      consent = true;
+      go("phone");
+      break;
     case "change":
       setup = true;
       pick = null;
@@ -536,6 +601,7 @@ $.onclick = (e) => {
         JSON.stringify({
           mode,
           any,
+          ...(mode === "radio" ? { consent } : {}),
           index: S.devices.indexOf(pick),
           phone: pick ? pick.name : "",
           id: pick ? pick.id : "",
